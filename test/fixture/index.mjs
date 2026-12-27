@@ -2,6 +2,7 @@ import {fileURLToPath} from 'node:url'
 import path from 'node:path'
 import {appendFileSync} from 'node:fs'
 import {mkdir,writeFile} from 'node:fs/promises'
+import {knowledgeResponse} from './knowledge.mjs'
 export const inject=['llm','skills','mcpManager','connection','workspaceRegistry']
 export function apply(ctx){
   if(!path.basename(process.env.DSH_HOME||'').startsWith('native-')||process.env.FLOW_TEST_ONLY!=='1')throw Error('Only for isolated automated tests')
@@ -31,6 +32,7 @@ export function apply(ctx){
     async resolveModel(){return info},
     async prepareCall(){return {model:info,stream:options=>adapter.stream(options)}},
     async *stream(request){
+      if(process.env.FLOW_KNOWLEDGE==='1'){yield* knowledgeResponse(request);return}
       const input=JSON.stringify(request.messages)
       const prompts=request.messages.filter(m=>m.source?.kind==='user')
       const current=JSON.stringify(prompts.at(-1)?.content||[])

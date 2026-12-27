@@ -6,6 +6,7 @@ import {Runner} from './runner.mjs'
 import {Recorder} from './recorder.mjs'
 import {Connections} from './connections.mjs'
 import {Library} from './library.mjs'
+import {Knowledge} from './knowledge.mjs'
 import {SessionLinks} from './links.mjs'
 import {harnessAdapter} from './harness.mjs'
 import {inspectProject,projectInputs,detectLinks} from './projects.mjs'
@@ -21,11 +22,13 @@ export function createService({root,ctx,roots,adapter,localOnly=false}={}){
   const library=new Library(store,adapter,ctx)
   const links=new SessionLinks({store,runner,library,ctx})
   const chat=links.chat
+  const knowledge=new Knowledge(links)
   runner.options.trackSession=(row,node)=>links.track(row,node)
   async function call(method,q={},signal=new AbortController().signal){
     signal.throwIfAborted()
     if(!plain(q))throw Error('请求格式无效')
     if(method.startsWith('library.'))return library.call(method.slice(8),q,signal)
+    if(method.startsWith('knowledge.'))return knowledge.call(method.slice(10),q,signal)
     if(method.startsWith('context.'))return chat.call(method.slice(8),q,signal)
     if(method.startsWith('links.'))return links.call(method.slice(6),q,signal)
     switch(method){
@@ -100,7 +103,7 @@ export function createService({root,ctx,roots,adapter,localOnly=false}={}){
       default:throw Error('未知的编排操作 '+method)
     }
   }
-  return {store,runner,recorder,library,links,chat,call,async close(){await Promise.all([runner.close(),recorder.stop()]);await links.close();await library.close();connections.close()}}
+  return {store,runner,recorder,library,links,chat,knowledge,call,async close(){await Promise.all([runner.close(),recorder.stop()]);await links.close();await library.close();connections.close()}}
 }
 export function ownerRpc(service){
   const chunks=new Map()

@@ -1,4 +1,7 @@
 /* Resource UI. Every selector is isolated from DSH and other installed plugins. */
+.ql-lib .ql-kb-hint{margin:4px 0 10px;border:1px solid var(--ql-border);border-radius:9px;padding:8px 10px;background:var(--ql-soft);font-size:12px;line-height:1.65;color:var(--ql-muted)}
+.ql-lib .ql-kb-hint summary{cursor:pointer;font-size:12.5px;color:var(--ql-blue);font-weight:550}
+.ql-lib .ql-kb-hint p{margin:6px 0;overflow-wrap:anywhere}
 :where(.ql-lib,.ql-native,.ql-layer,.ql-toast,.ql-native-title,.ql-preview){
   --ql-bg:#fff;--ql-soft:#f5f6f9;--ql-tint:#ecf2ff;--ql-ink:#1b2433;--ql-muted:#647186;--ql-dim:#838fa4;--ql-border:#e1e5ed;--ql-strong:#c9d1df;--ql-blue:#2f58c8;--ql-solid:#345cce;--ql-danger:#bb3d3c;--ql-pink:#fff0ef;--ql-violet:#8150bd;--ql-orange:#9b6317;--ql-green:#09755c;--ql-teal:#0c7683;--ql-shadow:0 12px 45px #1d315e25,0 2px 8px #1d315e0f;
 }

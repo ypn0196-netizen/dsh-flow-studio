@@ -80,6 +80,10 @@ export function excerpt(body,terms,max=86){
 }
 export function sourceLabel(s){
   if(!s)return ''
+  if(s.format==='link')return '聊天链接'
+  if(s.format==='attachment')return '聊天附件'
+  if(s.format==='file')return '项目文档'
+  if(s.format==='document')return '聊天文档'
   return s.type==='message'?(s.role==='user'?'我的消息':'DSH 回复'):s.type==='selection'?'选中文字':s.type==='draft'?'会话草稿':
     s.type==='file'?'本地文件':s.type==='skill'?'DSH 技能':s.type==='workspace'?'DSH 工作区':s.type==='flow'?'工作流':''
 }

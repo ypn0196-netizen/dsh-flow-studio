@@ -17,7 +17,7 @@ await build({stdin:{contents:"import Ajv from 'ajv';export {Ajv};export {zipSync
 if(!process.argv.includes('--vendor')){
   const pkg=JSON.parse(await readFile('package.json','utf8'))
   const bundle=await build({entryPoints:['client/index.jsx'],platform:'browser',format:'cjs',target:'es2022',jsx:'automatic',bundle:true,write:false,minify:true,legalComments:'inline',external:['react','react-dom','react-dom/client','react/jsx-runtime'],define:{'process.env.NODE_ENV':'"production"'}})
-  const css=(await transform((await Promise.all(['style','library','links','context','context-editors','context-sets'].map(name=>readFile('client/'+name+'.css','utf8')))).join('\n'),{loader:'css',minify:true})).code
+  const css=(await transform((await Promise.all(['style','library','links','context','context-editors','context-sets','turn-resources'].map(name=>readFile('client/'+name+'.css','utf8')))).join('\n'),{loader:'css',minify:true})).code
   const js=bundle.outputFiles[0].text
   const entry='window.__ModuleLoader__.load({id:'+JSON.stringify(pkg.name)+',factory(require){const module={exports:{}};const exports=module.exports;'+js+'\nreturn module.exports},meta:()=>({stylesheets:{"flow-studio.css":{text:()=>'+JSON.stringify(css)+'}}})});\n'
   await writeFile('dist/client.js',entry)

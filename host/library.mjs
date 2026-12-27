@@ -21,7 +21,7 @@ function origin(input) {
   if(!input)return undefined
   if(!plain(input)||!['draft','skill','message','selection','file','workspace','flow'].includes(input.type))throw Error('资源来源无效')
   const s={type:input.type}
-  for(const k of ['sessionId','messageId','workspace','role','name','provider','revision','flow','project']){
+  for(const k of ['sessionId','messageId','workspace','role','name','provider','revision','flow','project','artifact','format','turn']){
     if(input[k])s[k]=okText(input[k],400,'来源字段')
   }
   return s
@@ -62,6 +62,7 @@ export class Library {
       db.exec('PRAGMA busy_timeout=3000; PRAGMA foreign_keys=ON; PRAGMA trusted_schema=OFF;')
       db.exec('CREATE TABLE IF NOT EXISTS resources (id TEXT PRIMARY KEY,kind TEXT NOT NULL,title TEXT NOT NULL,category TEXT NOT NULL,tags TEXT NOT NULL,source TEXT,pins TEXT NOT NULL,created INTEGER NOT NULL,updated INTEGER NOT NULL,version INTEGER NOT NULL,archived INTEGER NOT NULL,used INTEGER NOT NULL,uses INTEGER NOT NULL,preview TEXT NOT NULL,chars INTEGER NOT NULL,content TEXT NOT NULL,searchable TEXT NOT NULL); CREATE INDEX IF NOT EXISTS recent ON resources(archived, used DESC); CREATE TABLE IF NOT EXISTS state (id INTEGER PRIMARY KEY CHECK (id=1),rev INTEGER NOT NULL,folders TEXT NOT NULL);')
       db.exec('BEGIN IMMEDIATE')
+      db.exec("CREATE INDEX IF NOT EXISTS knowledge_length ON resources(chars,archived) WHERE kind='doc'")
       if(!db.prepare('PRAGMA table_info(resources)').all().some(c=>c.name==='stamp')){
         db.exec("ALTER TABLE resources ADD COLUMN stamp TEXT NOT NULL DEFAULT ''")
         const update=db.prepare('UPDATE resources SET stamp=? WHERE id=?')
@@ -224,7 +225,7 @@ export class Library {
         if(item['hit'+i]>0)bodyTerms.push(q[i])
         delete item['hit'+i]
       }
-      if(filter==='pinned'&&!pinned||filter==='recent'&&!item.used)continue
+      if(filter==='pinned'&&!pinned||filter==='recent'&&!item.used||filter==='knowledge'&&!item.source?.artifact)continue
       if(cat==='@none'?!!item.category:cat&&!isUnder(item.category,cat))continue
       let score=0
       if(q.length){

@@ -5,7 +5,7 @@ import {Button,Back,CheckBox,Glyph,Select,SearchBox,Highlight,Empty,ItemEditor,S
 import {chooseFile,fromFile,exportResource} from './library-files.mjs'
 const initialView={items:[],projects:[],folders:[],counts:{},total:0,workspace:'',active:'',rev:-1}
 const filters=[['all','全部'],['prompt','提示词'],['skill','Skill'],['project','关联项目'],['doc','文档'],['clip','片段'],['bundle','组合']]
-const sortOptions=[['home','项目常用'],['all','全部收藏'],['recent','最近使用'],['trash','回收站']]
+const sortOptions=[['home','项目常用'],['all','全部收藏'],['knowledge','聊天收藏'],['recent','最近使用'],['trash','回收站']]
 const date=x=>new Date(x).toLocaleDateString('zh-CN',{month:'short',day:'numeric'})
 const modeLabels={quote:'引用到当前聊天',insert:'插入可编辑原文',new:'放入新聊天',copy:'复制内容'}
 const refMime='application/x-dsh-flow-message'
@@ -62,6 +62,10 @@ function Detail({row,studio,back,query,reference}){
       {reference&&reference.id===row.id&&!matching&&<div className="ql-alert">此收藏已经变更。请核对当前版本并重新选择需要的内容。</div>}
       {row.source&&<div className="ql-source-line"><span>{[sourceLabel(row.source),row.source.name,view.projects.find(p=>p.id===row.source.workspace)?.name].filter(Boolean).join(' · ')}</span>
         {row.source.sessionId&&<Button tone="ghost link mini" icon={ArrowUpRight} onClick={()=>run(()=>bridge.openOriginal(row.source.sessionId))}>原会话</Button>}</div>}
+      {row.source?.format==='link'&&/^https?:\/\/[^\s]+$/i.test(row.body)&&<div className="ql-line">
+        <Button tone="plain mini" icon={Copy} onClick={()=>run(async()=>{await navigator.clipboard.writeText(row.body);bridge.toast('已复制链接')})}>复制链接</Button>
+        <small>已保存网址，未抓取网页正文。</small>
+      </div>}
       {row.members&&<div className="ql-snapshots">{row.members.map((m,i)=><div key={i} className="ql-line"><Glyph kind={m.kind} small/><span>{m.title}</span></div>)}<small>保存时的内容快照</small></div>}
       {isDoc&&<SearchBox value={term} set={t=>{search(t);more(18)}} placeholder="查找文档段落"/>}
       {selected.length>0&&!row.archived&&<div className="ql-between ql-sticky"><span className="ql-muted">已选 {selected[0].length} 字符</span><Button icon={Quote} tone="soft" onClick={()=>studio.literal(row.title,selected[0])}>引用选中文字</Button></div>}
@@ -205,7 +209,13 @@ function List({studio,quick,query,search,filter,filterBy,kind,chooseKind,categor
     </div>
     <div ref={list} className="ql-scroll ql-results" aria-busy={studio.loading}>
       {studio.loading&&view.rev<0?<p className="ql-muted">正在打开收藏夹…</p>:<>
-      <div className="ql-heading"><span>{trash?'回收站':filter==='recent'?'最近使用':query?'搜索结果':active?'已固定到项目':filter==='home'?'项目常用':'全部收藏'} · {view.total}</span>
+      {!quick&&bridge.links&&<details className="ql-kb-hint">
+        <summary>用聊天管理知识库</summary>
+        <p>对 DSH 说「把刚才的文档存到知识库，分类为技术方案」，或右键每轮回复下方的文档和链接。</p>
+        <p>也可以说「查找知识库里的退款资料」或「把知识库的《退款流程》移到接口文档」。链接只保存网址。</p>
+        <Button tone="ghost mini link" onClick={()=>{search('');chooseKind('all');categorize('');filterBy('knowledge')}}>查看聊天收藏</Button>
+      </details>}
+      <div className="ql-heading"><span>{trash?'回收站':filter==='knowledge'?'聊天收藏':filter==='recent'?'最近使用':query?'搜索结果':active?'已固定到项目':filter==='home'?'项目常用':'全部收藏'} · {view.total}</span>
         {query&&filter==='home'?<small>全库搜索，项目常用优先</small>:!trash&&<small>{multi?'点选多项，再统一引用':'点标题引用 · 眼睛预览'}</small>}</div>
       {!view.items.length&&<Empty icon={query?Search:trash?Trash2:filter==='recent'?Clock3:Bookmark} title={query?'没有匹配的收藏':trash?'回收站为空':filter==='recent'?'还没有使用记录':filter==='home'?'这里还没有固定内容':'这里还没有收藏'} subtitle={query?'换个关键词，或给常用资源加一个好记的别名。':trash?'移除的收藏可在这里恢复。':filter==='home'?'把常用的提示词、文档或 Skill 固定到项目，新聊天里就能直接用。':'从对话中收藏，或手动添加。'}>
         {!trash&&<div className="ql-row-tools"><Button tone="soft" icon={Plus} onClick={()=>studio.newItem(kind)}>手动添加</Button>
@@ -218,7 +228,7 @@ function List({studio,quick,query,search,filter,filterBy,kind,chooseKind,categor
             {multi&&!trash?<span className={'ql-box '+(checked?'on':'')}>{checked&&<Check size={14}/>}</span>:<Glyph kind={item.kind}/>}
             <span className="ql-grow">
               <span className="ql-item-name"><Highlight text={item.title} query={query}/></span>
-              <small><Highlight text={[item.category||LIB_KINDS[item.kind],item.preview].filter(Boolean).join(' · ')} query={query}/></small>
+              <small><Highlight text={[item.source?.format==='link'?'链接':'',item.category||LIB_KINDS[item.kind],item.preview].filter(Boolean).join(' · ')} query={query}/></small>
             </span>
           </button>
           <div className="ql-line ql-item-actions">
@@ -261,12 +271,13 @@ export function Library({bridge,sid,quick=false,initial=null,settings}){
     }).catch(e=>{if(live)fail(e.message)})
     return()=>{live=false}
   },[initial?.resource?.id])
-  const [view,show]=useState(initialView),[query,search]=useState(''),[filter,filterBy]=useState('home')
+  const [view,show]=useState(initialView),[query,search]=useState(''),[filter,filterBy]=useState(!quick&&bridge.links?'all':'home')
   const [workspace,switchProject]=useState(''),[kind,chooseKind]=useState('all'),[category,categorize]=useState('')
   const multi=bridge.isMulti(sid),multiMode=on=>bridge.multiMode(sid,on)
   const [drag,dragging]=useState(false),[limit,more]=useState(25)
   const [keyboard,setKeyboard]=useState(-1),[loading,load]=useState(true),[working,work]=useState(false),[error,fail]=useState('')
   const busy=useRef(false),alive=useRef(true),ticket=useRef(0)
+  const libraryRoot=useRef(null)
   useEffect(()=>{alive.current=true;return()=>{alive.current=false}},[])
   const picks=bridge.picks(sid)
   const back=()=>{go(defaultScreen);fail('')}
@@ -296,6 +307,19 @@ export function Library({bridge,sid,quick=false,initial=null,settings}){
     const t=setTimeout(fetch,query?110:0)
     return()=>{clearTimeout(t);if(ticket.current===seq)ticket.current++}
   },[query,filter,kind,category,workspace,shared.revision,limit,sid])
+  useEffect(()=>{
+    if(screen.type!=='list'||view.rev<0)return
+    let live=true,reading=false
+    const timer=setInterval(async()=>{
+      if(reading||busy.current||document.visibilityState!=='visible'||!libraryRoot.current?.getClientRects().length)return
+      reading=true
+      try{
+        const rev=await bridge.call('revision')
+        if(live&&rev!==view.rev)bridge.refreshed()
+      }catch{}finally{reading=false}
+    },2000)
+    return()=>{live=false;clearInterval(timer)}
+  },[screen.type,view.rev,bridge])
   useEffect(()=>{
     const onFocus=()=>{if(document.visibilityState!=='hidden')bridge.refreshed()}
     window.addEventListener('focus',onFocus)
@@ -378,7 +402,7 @@ export function Library({bridge,sid,quick=false,initial=null,settings}){
     category,categorize:v=>{categorize(v);if(v&&filter==='home')filterBy('all')},multi,multiMode,
     limit,more,refresh:bridge.refreshed,keyboard,setKeyboard
   }
-  return <div className={'ql-lib '+(quick?'quick':'side')} data-library-session={sid}
+  return <div ref={libraryRoot} className={'ql-lib '+(quick?'quick':'side')} data-library-session={sid}
     onDragOver={e=>{if(allowDrop&&[...e.dataTransfer.types].some(t=>['Files','text/plain',refMime].includes(t))){e.preventDefault();e.stopPropagation();e.dataTransfer.dropEffect='copy';dragging(true)}}}
     onDragLeave={e=>{if(!e.currentTarget.contains(e.relatedTarget))dragging(false)}} onDrop={allowDrop?drop:undefined}>
     {error&&<div className="ql-alert" role="alert">{error}<Button label="清除错误" tone="tiny ghost" icon={X} onClick={()=>fail('')}/></div>}

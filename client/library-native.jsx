@@ -5,6 +5,7 @@ import {Library,refMime} from './Library.jsx'
 import {createLibraryBridge} from './library-bridge.mjs'
 import {typedResource,autoTitle} from '../shared/library.mjs'
 import {SessionSide,installSessionLinks} from './SessionLinks.jsx'
+import {createTurnResources} from './TurnResources.jsx'
 const key='dsh-flow-studio-favorites'
 const kind='flow-studio-library'
 const pref='dsh.flow-studio.favorites.autoOpen'
@@ -104,6 +105,10 @@ export function installLibrary(ctx,rpc){
   const bind=sessionId=>({librarySession:sessionId})
   const sid=props=>props.sessionId||props.librarySession||bridge.main()
   const common={id:key,order:46,inject:bind}
+  const outputs=createTurnResources(bridge)
+  ctx.effect(()=>()=>outputs.destroy(),'flow-studio: release turn resources')
+  slot('conversation.chat.turnTail',{...common,id:'flow-studio-output-list'},props=>
+    <outputs.View sid={sid(props)} turn={props.turn?.turn??props.turn} seq={props.seq} openFile={props.openFile}/>)
   slot('shell.overlay',{id:key,order:64},()=> <Overlay bridge={bridge}/>)
   slot('conversation.input.left',common,props=><DockIcon bridge={bridge} sid={sid(props)} actions={props.inputActions} last={last}/>)
   slot('conversation.session.header.utilities',common,props=><HeaderButton bridge={bridge} sid={sid(props)} last={last}/>)
@@ -121,7 +126,7 @@ export function installLibrary(ctx,rpc){
   slot('sidebar.right.pane.tab',{key,inject:bind},props=><SessionSide key={sid(props)} bridge={bridge} sid={sid(props)} settings={settings}/>)
   slot('sidebar.right.pane.tab.title',{key},()=> <span className="ql-native-title"><LibraryBig size={14}/>会话助手</span>)
   ctx.inject(['commandUi'],scope=>scope.commandUi.register({
-    name:'flow-favorites',label:()=>'快捷收藏夹',description:()=>'搜索、固定和复用提示词、Skill、关联项目、文档与组合',
+    name:'flow-favorites',label:()=>'快捷收藏夹',description:()=>'打开知识库，查找聊天收藏的文档、链接和项目资料',
     available:()=>true,ui:{kind:'action',run:s=>bridge.right(s?.sessionId||bridge.main())}
   }))
   return bridge

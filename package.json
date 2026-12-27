@@ -1,7 +1,7 @@
 {
   "name": "dsh-flow-studio",
-  "version": "1.4.1",
-  "description": "开发编排 · 会话上下文与按需检索、项目常用库、工作流与 E2E",
+  "version": "1.5.0",
+  "description": "开发编排 · 聊天知识库、会话上下文、跨项目联调、工作流与 E2E",
   "type": "module",
   "main": "./host/index.mjs",
   "exports": {
@@ -53,8 +53,9 @@
     "test:context": "node test/context-integration.mjs",
     "test:composer": "node test/composer-integration.mjs",
     "test:prompts": "node test/prompt-integration.mjs",
+    "test:knowledge": "node test/knowledge-integration.mjs",
     "setup:harness": "npm install --prefix .dev/runtime --ignore-scripts --no-audit --no-fund @deepseek-ai/dsh@0.3.0-rc.1",
-    "verify": "npm run build && npm run check && npm test && npm run test:ui && npm run test:library && npm run test:integration && npm run test:links && npm run test:context && npm run test:composer && npm run test:prompts",
+    "verify": "npm run build && npm run check && npm test && npm run test:ui && npm run test:library && npm run test:integration && npm run test:links && npm run test:context && npm run test:composer && npm run test:prompts && npm run test:knowledge",
     "preview": "node scripts/preview.mjs",
     "harness": "node scripts/harness.mjs",
     "demo": "node bin/flow.mjs demo",
