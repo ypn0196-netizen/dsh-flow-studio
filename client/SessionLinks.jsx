@@ -94,7 +94,7 @@ function ChooseLinks({target,data,source,back,save,busy}){
     {!data.resources.length&&<small>没有资源引用</small>}
     {!!contexts.length&&<>
       <h4>会话上下文 · 复用所选资料</h4>
-      <small>普通资料按需可用，短提示词随消息生效。敏感资料及旧版设置仅保留入口。已存在的设置不会被覆盖。</small>
+      <small>提示词保留发送方式，在新聊天中单独记录。其他资料按需读取。敏感资料及旧版设置仅保留入口，已有设置不会被覆盖。</small>
       {contexts.map(c=><CheckBox key={c.key} disabled={!allowed(c)} checked={allowed(c)&&kept.includes(c.rev)} onChange={v=>toggle(select,c.rev,v)}>{c.title}</CheckBox>)}
     </>}
     <div className="sl-bottom"><Button tone="ghost" onClick={back}>取消</Button><Button tone="primary" disabled={busy||!flows.length&&!resources.length&&!chosen.length} icon={source?GitMerge:MessageCirclePlus} onClick={()=>save(flows,resources,chosen)}>{source?'继承所选':'新建并继承'}</Button></div>

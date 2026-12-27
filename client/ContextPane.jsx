@@ -12,7 +12,9 @@ const rootPage={name:'list'}
 const ref=({key,rev})=>({key,rev})
 const useInfo=(index,sid)=>useSyncExternalStore(index.subscribe,index.get,index.get).byId.get(sid)
 const legacyActive=row=>row.mode==='once'||row.mode==='always'
-const enabled=row=>row.mode==='auto'||legacyActive(row)
+const oncePrompt=row=>row?.kind==='prompt'&&row.mode==='auto'&&(row.policy??'once')==='once'
+const sentOnce=row=>oncePrompt(row)&&row.delivered===true
+const enabled=row=>row.mode==='auto'&&!sentOnce(row)||legacyActive(row)
 const warning=row=>row.status==='skipped'||row.status==='retry'
 const summaryText=info=>info?.paused?'会话上下文已暂停':info?.overLimit?'上下文配置超限':info?.skipped||info?.retry?'有 '+((info.skipped||0)+(info.retry||0))+' 项需要核对':
   info?.contexts?'已加入 '+info.contexts+' 项资料':'添加提示词、项目、Skill、文档和会话'
@@ -29,6 +31,12 @@ const pages={settings:'会话设置',prompt:'添加提示词',project:'关联项
   newDoc:'新建文档',chats:'选择来源会话',extract:'选择关键消息',library:'选取收藏',doc:'选取文档段落',flow:'选取编排资料',preview:'核对上下文'}
 const readyText={session:'加入会话',project:'加入项目默认',global:'加入全局默认'}
 const legacyText={linked:'旧版 · 仅保存',once:'旧版 · 下次用一次',always:'旧版 · 持续使用'}
+const promptPolicies={
+  once:['只发一次','随下一次发送的消息带入完整正文。'],
+  retain:['长期保留','正文还在模型上下文中时沿用，历史压缩后缺失时补发。'],
+  every:['每轮都发','每次发送消息都带入完整正文。']
+}
+const validPolicy=policy=>policy==='lazy'||Object.hasOwn(promptPolicies,policy)
 const actions={prompt:'应用提示词',read:'读取正文',skill:'加载技能',project:'使用项目关系',lookup:'查询资料目录',legacy:'旧版注入'}
 const glyphKind=kind=>kind==='chat'?'clip':kind
 
@@ -51,22 +59,25 @@ export function ContextMenuItem({bridge,sid,dismiss}){
 
 export function ContextShortcut({bridge,sid}){
   const index=bridge.links,info=useInfo(index,sid)
-  const total=(info?.auto||0)+(info?.once||0)+(info?.always||0)
+  const auto=info?.auto||0
+  const total=auto+(info?.once||0)+(info?.always||0)
+  const pendingPrompt=info?.promptPending??auto
   const issue=info?.skipped||info?.retry||info?.overLimit
   // One-shots can be consumed without a session list event.
   useEffect(()=>{
-    if(!sid||!info?.once||info.paused||info.overLimit)return
+    if(!sid||!(info?.once||pendingPrompt)||info?.paused||info?.overLimit)return
     let live=true,pending=false
     const timer=setInterval(async()=>{
       if(pending||document.visibilityState!=='visible'||index.current()!==sid)return
       pending=true
       try{
         const fresh=await bridge.rpc('context.list',{sid,scope:'session'})
-        if(live&&(fresh.paused||fresh.items.filter(row=>row.mode==='once').length!==info.once))await index.refresh()
+        if(live&&(fresh.paused||fresh.items.filter(row=>row.mode==='once').length!==(info?.once||0)||
+          fresh.items.filter(row=>row.mode==='auto'&&!sentOnce(row)).length!==auto))await index.refresh()
       }catch{}finally{pending=false}
-    },1800)
+    },info?.once?1800:2800)
     return()=>{live=false;clearInterval(timer)}
-  },[sid,info?.once,info?.paused,info?.overLimit])
+  },[sid,info?.once,info?.paused,info?.overLimit,auto,pendingPrompt])
   return <button type="button" data-context-open={sid} className={'ql-native cx-icon '+(issue?'issue':info?.paused?'paused':total?'armed':'')}
     aria-label="会话上下文" title={summaryText(info)} onPointerDown={event=>event.preventDefault()} onClick={()=>index.reveal(sid,'context')}>
     <Layers3 size={17}/>{!!(issue||info?.paused||total)&&<span>{issue?'!':info?.paused?'Ⅱ':total}</span>}</button>
@@ -81,14 +92,18 @@ export function ContextSummary({index,sid,navigate}){
 function LinkedItem({row,label,busy,scope,view,edit,remove,hide,disable}){
   const inherited=!!row.scope&&scope!==row.scope
   const hidden=scope==='session'&&!inherited&&row.overrides&&row.mode==='linked'&&!warning(row)
-  const state=warning(row)?(row.status==='retry'?'等待重试':'来源待核对'):hidden?'已隐藏默认':legacyText[row.mode]
+  const state=warning(row)?(row.status==='retry'?'等待重试':'来源待核对'):hidden?'已隐藏默认':
+    scope==='session'&&sentOnce(row)?'已发送':row.kind==='prompt'&&row.mode==='auto'?
+      row.policy==='lazy'?'按需读取':promptPolicies[row.policy||'once']?.[0]:legacyText[row.mode]
   const provenance=inherited?SCOPES[row.scope]:row.overrides?'覆盖'+SCOPES[row.overrides]:''
   const actionName=inherited?'隐藏':row.overrides?'恢复默认':'移除'
-  const detail=[state,provenance,row.spec.type==='project'&&row.summary?row.summary:sourceText(row)||kindOf(row)].filter(Boolean).join(' · ')
+  const detail=[provenance,row.spec.type==='project'&&row.summary?row.summary:sourceText(row)||kindOf(row)].filter(Boolean).join(' · ')
   return <article className="cx-item" data-context-row={row.kind} data-mode={row.mode} data-origin={row.scope}>
     <div className="sl-row">
       <button className="cx-item-link sl-wide" type="button" aria-label={'查看 '+label} disabled={busy} onClick={view}>
-        <span className="sl-wide"><b title={label}>{label}</b><small title={detail} className={warning(row)?'cx-warning':''}>{detail}</small></span>
+        <span className="sl-wide"><b title={label}>{label}</b><small title={state?state+' · '+detail:detail} className={warning(row)?'cx-warning':''}>
+          {state&&<><span>{state}</span> · </>}{detail}
+        </small></span>
       </button>
       {editable(row.spec)&&<Button tone="ghost tiny" disabled={busy} label={'编辑 '+label} icon={SquarePen} onClick={edit}/>}
       {(!inherited||row.mode!=='linked')&&<Button tone="ghost tiny" disabled={busy} label={actionName+' '+label}
@@ -137,8 +152,9 @@ function UsageRecord({usage}){
   </details>
 }
 
-function draftFor(row){
-  return {aliasText:row?.aliases?.join('、')||'',scene:row?.scene||''}
+function draftFor(row,fallbackPolicy){
+  return {aliasText:row?.aliases?.join('、')||'',scene:row?.scene||'',
+    policy:validPolicy(row?.policy)?row.policy:validPolicy(fallbackPolicy)?fallbackPolicy:'once'}
 }
 
 function aliasValues(text){
@@ -162,14 +178,35 @@ function FillPrompt({item,preview,working}){
   </div>
 }
 
+function PromptPolicy({value,readOnly,delivered,working,choose}){
+  const explanation=readOnly?'正文超过 16,000 字符，会按需读取。':
+    value==='lazy'?'目前按需读取，也可以选一种发送方式。':
+    value==='once'&&delivered?'这条提示词已发送，可以手动安排再发一次。':promptPolicies[value][1]
+  return <div className="cx-prompt-policy">
+    {readOnly?<b>按需读取</b>:<div className="cx-policy-options" role="group" aria-label="提示词发送方式">
+      {Object.entries(promptPolicies).map(([policy,[label]])=><button key={policy} type="button" aria-pressed={value===policy}
+        disabled={working} onClick={()=>choose(policy)}>{label}</button>)}
+    </div>}
+    <small>{explanation}</small>
+  </div>
+}
+
 function Preview({item,run,save,working,scope,edit,reselect,fill,legacy,draft,changeDraft,api,bridge,sid,data}){
   const [ack,confirm]=useState(false)
   const aliases=aliasValues(draft.aliasText)
   const invalidAlias=aliases.length>12||aliases.some(alias=>alias.length>32)
+  const isPrompt=item.kind==='prompt'
   const tooLong=item.spec.type==='prompt'&&item.chars>CONTEXT_LIMIT
+  const readOnlyPolicy=isPrompt&&item.chars>CONTEXT_LIMIT
+  const policy=readOnlyPolicy?'lazy':draft.policy
+  const previous=item.previous&&{...item.previous,kind:item.previous.kind??item.kind,
+    policy:item.previous.policy??item.policy,delivered:item.previous.delivered??item.delivered}
+  const current=data?.items.find(row=>row.key===previous?.key&&row.rev===previous?.rev)
+  const canRearm=scope==='session'&&isPrompt&&policy==='once'&&!item.changed&&(sentOnce(current)||sentOnce(previous))
   const sensitiveMetadata=isSensitive([draft.scene,...aliases].join('\n'))
   const unavailable=working||tooLong||item.sensitive&&!ack||item.needsInput||invalidAlias||sensitiveMetadata||draft.scene.length>200
   const detail=[item.category,sourceText(item),Number.isFinite(item.chars)?item.chars.toLocaleString()+' 字符':''].filter(Boolean).join(' · ')
+  const submit=rearm=>run(()=>save(item,'auto',ack,{aliases,scene:draft.scene.trim(),...(isPrompt?{policy}:{}),...(rearm?{rearm:true}:{})}))
   return <>
     <div className="sl-row cx-preview-heading"><Glyph kind={glyphKind(item.kind)}/><div className="sl-wide"><b>{item.title}</b><small>{detail}</small></div>
       {item.spec.type==='chat'&&<Button tone="ghost link mini" onClick={reselect} disabled={working}>重选消息</Button>}
@@ -177,7 +214,8 @@ function Preview({item,run,save,working,scope,edit,reselect,fill,legacy,draft,ch
     {item.changed&&<div className="sl-notice">来源内容已变化，请重新核对。</div>}
     {item.spec.type==='skill'&&<small>从所选工作区按需加载 DSH 原生技能。</small>}
     {item.spec.type!=='skill'&&item.kind==='skill'&&<small>收藏的技能文字快照。</small>}
-    {item.kind==='prompt'&&!tooLong&&<small>{item.chars>2200?'这条提示词超过 2,200 字符，会按需读取。':'每轮最多直接带入 5,000 字符的短提示词，其余按需读取。'}</small>}
+    {isPrompt&&<PromptPolicy value={policy} readOnly={readOnlyPolicy} delivered={canRearm}
+      working={working} choose={value=>changeDraft({policy:value})}/>}
     {item.saveFavorite&&<small>加入后会同时保存到快捷收藏。</small>}
     {item.summary&&<section className="cx-preview-summary"><b>自动摘要</b><p>{item.summary}</p></section>}
     <pre className="cx-body">{item.body}</pre>
@@ -206,9 +244,10 @@ function Preview({item,run,save,working,scope,edit,reselect,fill,legacy,draft,ch
       })}>在草稿中指定这项资料</Button>}
     {tooLong&&<div className="ql-alert">提示词超过 16,000 字符，请精简正文。</div>}
     <div className="cx-sticky cx-actions">
-      <Button tone="primary" disabled={unavailable} onClick={()=>run(()=>save(item,'auto',ack,{aliases,scene:draft.scene.trim()}))}>
-        {legacy?'改为按需':readyText[scope]}
+      <Button tone="primary" disabled={unavailable} onClick={()=>submit(false)}>
+        {legacy?'改为按需':isPrompt&&item.previous?.mode==='auto'?'保存修改':readyText[scope]}
       </Button>
+      {canRearm&&<Button tone="plain" disabled={unavailable} onClick={()=>submit(true)}>再发一次</Button>}
     </div>
   </>
 }
@@ -257,11 +296,11 @@ export function ContextPane({bridge,sid,initial}){
       if(live.current)wait(false)
     }
   }
-  const load=async()=>{
+  const load=async(quiet=false)=>{
     const seq=++request.current
     try{
       const result=await api('list')
-      if(!live.current||request.current!==seq)return
+      if(!live.current||request.current!==seq||quiet&&lock.current)return
       setData(result)
       if(initial&&!opened.current){
         opened.current=true
@@ -269,11 +308,12 @@ export function ContextPane({bridge,sid,initial}){
         else preview(initial,{backPage:rootPage})
       }
     }catch(err){
-      if(live.current&&seq===request.current)fail(err.message)
+      if(!quiet&&live.current&&seq===request.current)fail(err.message)
     }
   }
   useEffect(()=>{live.current=true;return()=>{live.current=false;request.current++}},[])
   useEffect(()=>{void load()},[sid,scope,shared.rev])
+  const pendingPrompt=data?.items.some(row=>oncePrompt(row)&&!sentOnce(row))
   useEffect(()=>{
     if(!local||page.name!=='list'||!data)return
     let pending=false,watching=true
@@ -281,12 +321,13 @@ export function ContextPane({bridge,sid,initial}){
       if(pending||lock.current||!active()||document.visibilityState!=='visible')return
       pending=true
       try{
+        if(pendingPrompt){await load(true);return}
         const usage=await api('usage')
         if(watching&&active()&&!lock.current)setData(old=>old&&JSON.stringify(old.usage)!==JSON.stringify(usage)?{...old,usage}:old)
       }catch{}finally{pending=false}
     },1600)
     return()=>{watching=false;clearInterval(timer)}
-  },[sid,local,page.name,!!data])
+  },[sid,local,page.name,!!data,pendingPrompt])
   const selectScope=next=>{
     if(scope===next||busy)return
     if(next==='project')targetWorkspace.current=data?.workspace||''
@@ -317,11 +358,14 @@ export function ContextPane({bridge,sid,initial}){
     const existing=page.editRow
     const sameKey=existing?.key===(item.key||contextKey(item.spec))
     const original=existing&&sameKey?existing:item.previous
-    const draft=page.draft||draftFor(original||item)
+    const draft=page.draft||draftFor(original||item,item.policy)
     const replace=existing&&!sameKey&&(!existing.scope||existing.scope===scope)&&['project','skill'].includes(item.spec.type)?ref(existing):undefined
+    const policy=item.kind==='prompt'&&mode==='auto'?(metadata?.policy??draft.policy):undefined
+    const rearm=policy==='once'&&local&&metadata?.rearm===true
     await mutate('save',{spec:item.spec,digest:item.digest,rev:original?.rev,mode,ack,
+      ...(policy?{policy}:{}),...(rearm?{rearm:true}:{}),
       aliases:metadata?.aliases??aliasValues(draft.aliasText),scene:metadata?.scene??draft.scene.trim(),...(replace?{replace}:{})},
-      original||replace?'已更新上下文':local?'已加入会话':'已加入'+SCOPES[scope])
+      rearm?'已安排下次再发':original||replace?'已更新上下文':local?'已加入会话':'已加入'+SCOPES[scope])
     if(item.saveFavorite&&item.spec.type==='prompt'){
       try{
         await bridge.call('save',{item:typedResource('prompt',item.title,item.body)})
@@ -336,7 +380,7 @@ export function ContextPane({bridge,sid,initial}){
     const item=await api('preview',{spec})
     if(spec.type==='prompt'&&spec.saveFavorite)item.saveFavorite=true
     const editRow=options.editRow===undefined?page.editRow:options.editRow
-    const draft=options.draft??page.draft??draftFor(editRow||item.previous||item)
+    const draft=options.draft??page.draft??draftFor(editRow||item.previous||item,item.policy)
     const fromEditor=editable(spec)&&page.name===spec.type
     const backPage=options.backPage??(fromEditor?{...page,spec,draft}:page)
     show('preview',{item,editRow,draft,backPage})
@@ -392,8 +436,8 @@ export function ContextPane({bridge,sid,initial}){
         {!data&&error&&page.name==='list'&&<Button tone="plain" icon={RefreshCw} disabled={busy} onClick={refresh}>重试</Button>}
         {data&&page.name==='list'&&<>
           {local?<div className={'cx-banner '+(data.paused?'paused':'')}>
-            <div className="sl-row"><div className="sl-wide"><b>{data.paused?'会话上下文已暂停':activeCount?'已启用 '+activeCount+' 项上下文':'为这次会话添加上下文'}</b>
-              <small>{data.paused?'恢复后可继续使用已启用的资料。':'个人提示词生效，其他资料按需使用。'}</small></div>
+            <div className="sl-row"><div className="sl-wide"><b>{data.paused?'会话上下文已暂停':activeCount?'已启用 '+activeCount+' 项上下文':rows.length?'当前无待用上下文':'为这次会话添加上下文'}</b>
+              <small>{data.paused?'恢复后可继续使用已启用的资料。':'提示词按所选方式发送，其他资料按需使用。'}</small></div>
               <Button tone="plain mini" disabled={busy||!activeCount&&!data.paused} icon={data.paused?Play:Pause}
                 onClick={()=>run(()=>mutate('pause',{paused:!data.paused},data.paused?'已恢复会话上下文':'已暂停会话上下文'))}>{data.paused?'恢复':'暂停'}</Button>
             </div>
@@ -437,7 +481,8 @@ export function ContextPane({bridge,sid,initial}){
           edit={()=>show(page.item.spec.type,{spec:{...page.item.spec,saveFavorite:page.item.saveFavorite},
             editRow:page.editRow||page.item.previous,draft:page.draft,backPage:page.backPage?.backPage||rootPage})}
           reselect={()=>choose({type:'chat',id:page.item.spec.id,title:page.item.title},page.item.previous,page.draft)}
-          fill={spec=>preview(spec,{draft:page.draft,backPage:page.backPage,editRow:page.item.spec.type==='prompt'?page.editRow:null})}/>}
+          fill={spec=>preview(spec,{draft:page.item.spec.type!=='prompt'&&page.draft.policy==='lazy'?{...page.draft,policy:'once'}:page.draft,
+            backPage:page.backPage,editRow:page.item.spec.type==='prompt'?page.editRow:null})}/>}
       </div>
     </>}
   </div>

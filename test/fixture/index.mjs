@@ -34,6 +34,18 @@ export function apply(ctx){
       const input=JSON.stringify(request.messages)
       const prompts=request.messages.filter(m=>m.source?.kind==='user')
       const current=JSON.stringify(prompts.at(-1)?.content||[])
+      const policyCheck=current.match(/PROMPT_CASE_(\d+)/)?.[1]
+      if(policyCheck){
+        const added=request.messages.slice(request.messages.lastIndexOf(prompts.at(-1))+1)
+        const payload=added.filter(m=>m.source?.kind==='dsh-flow-studio-context')
+        const text=JSON.stringify(added.map(m=>m.content))
+        const count=needle=>text.split(needle).length-1
+        appendFileSync(path.join(process.env.DSH_HOME,'prompt-observations.jsonl'),JSON.stringify({
+          n:Number(policyCheck),once:count('开场时请介绍模型名称'),retain:count('提交前核对规范'),
+          every:count('每轮标明验收结果'),reminder:text.includes('沿用'),context:payload.length,
+          entries:payload.reduce((n,m)=>n+m.source.entries.length,0),history:input.includes('开场时请介绍模型名称')
+        })+'\n')
+      }
       const marker=current.match(/CTX_CHECK_(\d+)/)?.[1]
       const probe=current.match(/FLOW_PICK_(\d+)/)?.[1]
       if(probe){
@@ -89,6 +101,7 @@ export function apply(ctx){
       if(input.includes('订单回归测试'))text='订单回归测试'
       if(marker)text='已核对本轮资料 '+marker
       if(probe)text='按需核验完成 '+probe
+      if(policyCheck)text='提示词检查完成 '+policyCheck
       if(input.includes('FLOW_STRUCTURED'))text=JSON.stringify({note:text,quantity:7})
       if(input.includes('Playwright 操作序列'))text=JSON.stringify([{op:'visit',path:'/'},{op:'expectVisible',selector:'h1'}])
       yield {type:'block-start',index:0,blockType:'text'}

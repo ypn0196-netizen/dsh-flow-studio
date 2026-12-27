@@ -46,7 +46,7 @@ export class SessionLinks {
         'CREATE INDEX IF NOT EXISTS session_resources ON resources_used(sid,used DESC)',
         'CREATE TABLE IF NOT EXISTS links_meta(key TEXT PRIMARY KEY,value TEXT NOT NULL)'
       ].join(';'))
-      setupContextTables(db)
+      setupContextTables(db,this)
       this.db=db
       await this.backfill()
       return db

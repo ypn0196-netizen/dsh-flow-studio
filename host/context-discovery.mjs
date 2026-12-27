@@ -3,6 +3,7 @@ import {CATALOG_KIND} from '../shared/context.mjs'
 import {shortened,isSensitive,normalized} from '../shared/library.mjs'
 import {rankContext,readContextPart,hintContext} from '../shared/context-search.mjs'
 import {fingerprint} from './context-sources.mjs'
+import {validatePolicy} from './prompt-policy.mjs'
 
 export const TOOL='flow_context'
 export const idFor=(sid,rev)=>'r'+fingerprint([sid,rev]).slice(0,12)
@@ -20,19 +21,21 @@ export function describe(item,params={},previous){
   if(isSensitive([scene,...aliases].join('\n')))throw Error('请移除别名或使用场景中的敏感信息')
   const _index={aliases:[...new Set(aliases.map(safe))],scene:safe(scene),source:safe(item.source).slice(0,100),
     summary:item.sensitive?'':item.summary||'',sensitive:!!item.sensitive,...item.stamp?{stamp:item.stamp}:{}}
+  if(item.kind==='prompt'){
+    _index.policy=validatePolicy(params.policy===undefined?previous?.policy:params.policy,item.chars)
+    _index.promptStamp=fingerprint([item.key,item.body])
+  }
   return {...item,spec:{...item.spec,_index}}
 }
-// Direct prompts are user preferences. Large or additional prompts share the
-// same discoverable, paged read path as the other resources.
+// Only on-demand resources are exposed to search. A completed one-shot
+// must never reappear in a catalog or through keyword matches.
 export function splitAuto(rows){
   const active=rows.filter(r=>r.mode==='auto')
   const direct=[],refs=[]
-  let budget=5000
   for(const scope of ['session','project','global']){
     for(const row of active)if(row.scope===scope){
-      if(row.kind==='prompt'&&row.chars<=Math.min(2200,budget)&&direct.length<12){
-        direct.push(row);budget-=row.chars
-      }else refs.push(row)
+      if(row.kind==='prompt'&&row.policy!=='lazy')direct.push(row)
+      else refs.push(row)
     }
   }
   return {direct,refs}

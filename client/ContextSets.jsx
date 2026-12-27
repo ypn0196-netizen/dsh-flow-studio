@@ -7,7 +7,7 @@ import {stamp} from './ui.jsx'
 
 const scopes={session:'本会话',project:'项目默认',global:'全局默认'}
 const nameKey=name=>name.trim().normalize('NFKC').toLowerCase()
-const modeName=mode=>mode==='auto'?'按需使用':MODES[mode]||'仅保存'
+const modeName=({mode,policy})=>({once:'只发一次',retain:'长期保留',every:'每轮都发',lazy:'按需读取'}[policy]||MODES[mode]||'仅保存')
 const glyphKind=kind=>kind==='chat'?'clip':kind
 const setRef=({id,rev})=>({id,rev})
 const useSelection=(items,eligible)=>{
@@ -30,13 +30,13 @@ function SetEntry({item,checked,choose,disabled,preview=false}){
       <Glyph kind={glyphKind(item.kind)} small/>
       <CheckBox checked={checked} onChange={choose} disabled={disabled||!!warning}>
         <strong>{item.title}</strong>
-        <small>{modeName(item.mode)}{item.scope?' · '+scopes[item.scope]:''}{Number.isFinite(item.chars)?' · '+item.chars.toLocaleString()+' 字符':''}</small>
+        <small>{modeName(item)}{item.scope?' · '+scopes[item.scope]:''}{Number.isFinite(item.chars)?' · '+item.chars.toLocaleString()+' 字符':''}</small>
       </CheckBox>
     </div>
     {warning&&<p className="cx-set-note cx-warning">{warning}</p>}
     {preview&&item.existing&&<p className="cx-set-note">
       已有{scopes[item.existing.scope]||'会话'}设置{item.existing.title!==item.title?'「'+item.existing.title+'」':''}
-      为「{modeName(item.existing.mode)}」。选中后会在当前会话应用新的设置。
+      为「{modeName(item.existing)}」。选中后会在当前会话应用新的设置。
     </p>}
     {preview&&item.sensitive&&<p className="cx-set-note cx-warning">可能含有敏感信息。</p>}
     {preview&&item.needsInput&&<p className="cx-set-note">此来源仍有待填项，填写后才能加入。</p>}
@@ -98,7 +98,7 @@ function ApplySet({set,mutate,run,working,returnToList}){
       <Button tone="ghost tiny" icon={ArrowLeft} label="返回组合列表" onClick={returnToList} disabled={working}/>
       <h3>{set.name}</h3>
     </div>
-    <p className="ql-info">所选资料仅加入当前会话。短提示词随下次发送生效，其他资料按需读取。原工作区和选段保持不变。</p>
+    <p className="ql-info">所选资料仅加入当前会话，保留提示词发送方式、原工作区和选段。每个聊天单独记录是否已发。</p>
     {!set.items.length&&<Empty title="组合中没有资料"/>}
     {set.items.map(item=><SetEntry key={item.key} item={item} preview checked={selected.has(item.key)}
       disabled={working} choose={value=>{

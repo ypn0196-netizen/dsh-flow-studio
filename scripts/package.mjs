@@ -19,6 +19,7 @@ console.log(run(['scripts/build.mjs']).trim())
 const pack=JSON.parse(run([process.env.npm_execpath,'pack','--ignore-scripts','--pack-destination',dest,'--json']))[0]
 const paths=pack.files.map(item=>item.path)
 for(const f of ['LICENSE','NOTICE.md','dist/ThirdPartyNotices.txt'])assert(paths.includes(f),'发布包缺少许可声明 '+f)
+assert(paths.includes('host/prompt-policy.mjs'),'发布包缺少提示词发送策略')
 for(const f of ['host/index.mjs','host/context.mjs','host/context-sources.mjs','shared/context-search.mjs','host/context-discovery.mjs','host/context-projects.mjs','host/context-layers.mjs','host/context-sets.mjs','host/context-skill.mjs','shared/context.mjs','host/links.mjs','host/library.mjs','dist/client.js','dist/vendor.mjs','shared/plan.mjs','cordis.patch.yml','bin/flow.mjs','node_modules/playwright-core/package.json','node_modules/unpdf/package.json'])assert(paths.includes(f),'包内容缺少 '+f)
 assert(!paths.some(f=>/^(\.dev|test|scripts|release|示例|\.env)\//.test(f)))
 const hash=createHash('sha256').update(await readFile(path.join(dest,pack.filename))).digest('hex')

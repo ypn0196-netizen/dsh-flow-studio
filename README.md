@@ -2,7 +2,7 @@
 
 给 DeepSeek Harness 用的开源协作插件。在聊天右侧放好提示词、项目关系、Skill、文档和历史对话，让模型按任务取用。常用的一套资料可以保存成组合，下次开新聊天时直接复用。
 
-[下载 Windows 安装包](https://github.com/ypn0196-netizen/dsh-flow-studio/releases/download/v1.4.0/dsh-flow-studio-1.4.0-Windows.zip) · [查看所有版本](https://github.com/ypn0196-netizen/dsh-flow-studio/releases) · [使用手册](./docs/使用手册.md) · [反馈问题](https://github.com/ypn0196-netizen/dsh-flow-studio/issues)
+[下载 Windows 安装包](https://github.com/ypn0196-netizen/dsh-flow-studio/releases/download/v1.4.1/dsh-flow-studio-1.4.1-Windows.zip) · [查看所有版本](https://github.com/ypn0196-netizen/dsh-flow-studio/releases) · [使用手册](./docs/使用手册.md) · [反馈问题](https://github.com/ypn0196-netizen/dsh-flow-studio/issues)
 
 ![在 DSH 右侧配置订单开发约定、支付服务调用链、核验技能和退款文档](https://raw.githubusercontent.com/ypn0196-netizen/dsh-flow-studio/main/assets/session-context.png)
 
@@ -14,7 +14,9 @@
 
 **试一条跨项目问题**　把商城前端、接口网关和支付服务连成一条依赖链，从支付服务选「订单核验」技能，再加入退款接口说明。给技能填写别名「回调核验」。现在可以直接问「订单取消后没有收到退款，帮我查一下」。模型可按任务选择资料。展开「实际使用记录」能看到插件本轮提供的提示词及被读取的项目、文档或技能。目录查询单独列出。
 
-**按需读取**　短提示词随会话生效。其他资料先提供精简目录，模型通过 `flow_context` 查找资料和加载原文。插件不额外调用模型做分类。你也可以点资料名称，再点「在草稿中指定这项资料」明确指向它，确认后自己发送。
+**提示词发送方式**　添加提示词时默认「只发一次」。想让开发规范在上下文压缩后仍然有效，可选「长期保留」。每次发消息都需要重新强调的要求，可选「每轮都发」。点击已有提示词的名称即可调整，已经发过的单次提示词也能手动「再发一次」。
+
+**按需读取**　其他资料先提供精简目录，模型通过 `flow_context` 查找资料和加载原文。插件不额外调用模型做分类。你也可以点资料名称，再点「在草稿中指定这项资料」明确指向它，确认后自己发送。
 
 **新聊天复用**　点「保存组合」，下次在「常用组合」中核对后加入。支持同一工作区批量勾选 Skill。项目及全局默认收在右上角的会话设置里，默认留空。左侧右键旧聊天可将其加入当前会话，支持选段或截至当前的整段对话。
 
@@ -41,11 +43,11 @@
 
 ## 安装
 
-在 [v1.4.0 发布页](https://github.com/ypn0196-netizen/dsh-flow-studio/releases/tag/v1.4.0) 下载 Windows ZIP 并解压。需要手动导入时可直接下载 [插件 tgz](https://github.com/ypn0196-netizen/dsh-flow-studio/releases/download/v1.4.0/dsh-flow-studio-1.4.0.tgz)。发布页也附有 [SHA-256 校验值](https://github.com/ypn0196-netizen/dsh-flow-studio/releases/download/v1.4.0/SHA256SUMS.txt)。
+在 [v1.4.1 发布页](https://github.com/ypn0196-netizen/dsh-flow-studio/releases/tag/v1.4.1) 下载 Windows ZIP 并解压。需要手动导入时可直接下载 [插件 tgz](https://github.com/ypn0196-netizen/dsh-flow-studio/releases/download/v1.4.1/dsh-flow-studio-1.4.1.tgz)。发布页也附有 [SHA-256 校验值](https://github.com/ypn0196-netizen/dsh-flow-studio/releases/download/v1.4.1/SHA256SUMS.txt)。
 
 **Windows 桌面版**　完全退出 DSH，包括托盘进程。需要跳过新备份时双击 `install-no-backup.cmd`。默认安装请双击 `install.cmd`。脚本校验压缩包，按选项决定是否备份，把包复制到本机插件归档目录，再调用 DeepSeek Harness 自带的插件管理命令。不会自动关闭程序，也不会读取或复制你的账号凭据。若此前手动停用了同名插件，请在插件页重新启用。
 
-**从界面安装**　在 DSH 的“插件”页面选择添加第三方插件，填写 `dsh-flow-studio-1.4.0.tgz` 的本地绝对路径，安装后选择“立即启用”。若侧栏空间不足，查看“更多”。在会话输入框键入 `/flow-studio` 可打开工作流画布。
+**从界面安装**　在 DSH 的“插件”页面选择添加第三方插件，填写 `dsh-flow-studio-1.4.1.tgz` 的本地绝对路径，安装后选择“立即启用”。若侧栏空间不足，查看“更多”。在会话输入框键入 `/flow-studio` 可打开工作流画布。
 
 **Web 版**　使用 DSH 的插件页，或在已有 CLI 环境执行 `dsh plugin --profile web add "安装包的绝对路径"`。本版优先适配桌面运行时 0.4.0-rc.1，较旧版本可能没有文字选择工具栏。
 
@@ -88,7 +90,7 @@ npm test
 npm run package
 ```
 
-构建后的安装文件位于 `release/1.4.0/`。可用 `npm run preview` 查看本地画布，用 Ctrl+C 结束。独立的[优惠券联调示例](./示例/领券工作流/README.md)演示两个角色、API 断言和故障回放。
+构建后的安装文件位于 `release/1.4.1/`。可用 `npm run preview` 查看本地画布，用 Ctrl+C 结束。独立的[优惠券联调示例](./示例/领券工作流/README.md)演示两个角色、API 断言和故障回放。
 
 ### 集成测试
 
@@ -102,6 +104,7 @@ npm run test:integration
 npm run test:links
 npm run test:context
 npm run test:composer
+npm run test:prompts
 npm run test:package
 ```
 

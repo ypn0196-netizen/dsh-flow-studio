@@ -67,6 +67,20 @@ button.ql-native.cx-icon.paused>span{background:var(--ql-muted);color:var(--ql-b
 .cx-pane .cx-settings>small+.ql-btn{margin-top:6px}
 .cx-pane .cx-preview-summary{gap:4px;background:var(--ql-soft);padding:9px 11px;border-radius:8px}
 .cx-pane .cx-preview-summary p{font-size:12.5px;white-space:pre-wrap;overflow-wrap:anywhere}
+.cx-pane .cx-prompt-policy{display:grid;gap:5px;min-width:0}
+.cx-pane .cx-policy-options{
+  display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:3px;
+  padding:3px;background:var(--ql-soft);border-radius:8px;min-width:0
+}
+.cx-pane .cx-policy-options button{
+  padding:5px 2px;min-height:28px;white-space:nowrap;text-align:center;
+  font-size:12px;border-radius:6px;color:var(--ql-muted)
+}
+.cx-pane .cx-policy-options button[aria-pressed=true]{
+  color:var(--ql-blue);background:var(--ql-bg);font-weight:600;
+  box-shadow:0 1px 3px color-mix(in srgb,var(--ql-ink) 15%,transparent)
+}
+.cx-pane .cx-policy-options button:hover:not(:disabled){color:var(--ql-blue)}
 .cx-pane .cx-excerpt{
   padding:10px 11px;border:1px solid var(--ql-border);border-radius:10px;background:var(--ql-bg);
   display:grid;grid-template-columns:minmax(0,1fr);gap:6px

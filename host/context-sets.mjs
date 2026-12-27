@@ -12,7 +12,12 @@ function stored(row){
   // Only owner-authored inline prompts/notes are snapshots. No document body,
   // retrieved skill text or chat transcript is copied into a saved set.
   const {key,kind,title,mode,digest,spec}=row
-  return {key,kind,title,mode,digest,spec:JSON.parse(spec)}
+  const source=JSON.parse(spec)
+  if(kind==='prompt'&&row.policy){
+    source._index={...source._index,policy:row.policy}
+    delete source._index.delivery
+  }
+  return {key,kind,title,mode,digest,spec:source}
 }
 function metadata({id,rev,name,updated,items}){
   const members=JSON.parse(items)
@@ -52,7 +57,9 @@ export class ContextSets {
   async resolve(sid,source,signal){
     const item=await this.chat.sources.resolve(sid,source.spec,signal)
     if(item.digest!==source.digest||item.key!==source.key)throw Error('来源已变化，请重新选择并另存组合')
-    return describe(item,source.spec._index||{})
+    const index=source.spec._index||{}
+    const legacy=item.kind==='prompt'&&source.mode==='auto'&&!index.policy
+    return describe(item,legacy?{...index,policy:'lazy'}:index)
   }
   async preview(sid,q,signal){
     const {id,rev,name,items}=assertSet(this.db,q)
@@ -62,10 +69,11 @@ export class ContextSets {
     for(let i=0;i<items.length;i+=4){
       const group=await Promise.all(items.slice(i,i+4).map(async source=>{
         const {key,kind,title,mode}=source,old=prior.get(key)
-        const existing=old?{rev:old.rev,mode:old.mode,title:old.title,scope:old.scope}:null
-        const base={key,kind,title,mode,existing}
+        const existing=old?{rev:old.rev,mode:old.mode,title:old.title,scope:old.scope,policy:old.policy}:null
+        const base={key,kind,title,mode,existing,policy:source.spec._index?.policy}
         try{
-          const {chars,body,sensitive,needsInput}=await this.resolve(sid,source,signal)
+          const {chars,body,sensitive,needsInput,spec}=await this.resolve(sid,source,signal)
+          if(kind==='prompt')base.policy=spec._index.policy
           const limit=Math.min(CONTEXT_LIMIT,Math.floor(1500000/items.length))
           const text=chars>limit?body.slice(0,limit).toWellFormed()+'\n… 预览已截取，可在加入后查看全文。':body
           return {...base,chars,body:text,sensitive,needsInput,unavailable:''}

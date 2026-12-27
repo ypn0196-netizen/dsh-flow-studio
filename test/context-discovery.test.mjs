@@ -128,7 +128,7 @@ test('按名称区分不同来源工作区，预览不会把同名 Skill 换成�
 test('短提示词直接生效、长提示词延迟读取，长文关联不受常驻预算影响',async t=>{
   const {add,start,lib,search,read}=await make(t)
   await add(prompt('先分析调用链再动手'))
-  await add(prompt('LONG_ONLY '.repeat(620),'长规范'))
+  await add(await lib('LONG_ONLY '.repeat(1720),'prompt','长规范'))
   await add(await lib('# 退款\n退款渠道是银行卡。\n\n# 脱离主题\nOTHER_SENTENCE'+('x'.repeat(60000))))
   const messages=await start()
   assert.match(messages.find(m=>m.source.kind===CONTEXT_KIND).content[0].text,/先分析调用链/)

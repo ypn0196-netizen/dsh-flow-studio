@@ -1,11 +1,12 @@
 import {randomUUID} from 'node:crypto'
 import {ContextSources} from './context-sources.mjs'
-import {CONTEXT_KIND,MAX_ACTIVE,MAX_SOURCES,MODES,frameContext} from '../shared/context.mjs'
+import {CONTEXT_KIND,CONTEXT_LIMIT,MAX_ACTIVE,MAX_SOURCES,MODES,frameContext} from '../shared/context.mjs'
 import {ContextLayers,parseRow,checkTotals,limits,validateScope} from './context-layers.mjs'
 import {ContextSets} from './context-sets.mjs'
 import {projectCatalog,projectSuggestions} from './context-projects.mjs'
 import {skillCatalog} from './context-skill.mjs'
 import {ContextDiscovery,describe,splitAuto,idFor} from './context-discovery.mjs'
+import {activeRow,deliveryInfo,deliveryKey,framePrompts,isPrompt,validatePolicy,wantsPrompt} from './prompt-policy.mjs'
 export {setupContextTables,mergeContextCounts} from './context-layers.mjs'
 
 const stale='关联资料已变化，请刷新后重新确认'
@@ -29,9 +30,9 @@ function eligible(m){
   return m?.source?.kind==='user'&&typeof m.source.rpcId==='string'&&!!m.source.rpcId&&
     (m.source.principal===undefined||m.source.principal?.kind==='owner')&&m.content?.length>0
 }
-function asContext(bundle,records){
-  return freeze({id:randomUUID(),role:'user',source:{kind:CONTEXT_KIND,form:bundle.some(p=>p.类型==='个人提示词')?'instructions':'recall',version:1,entries:records},
-    content:[{type:'text',text:frameContext(bundle)}]})
+function asContext(bundle,records,personal=false){
+  return freeze({id:randomUUID(),role:'user',source:{kind:CONTEXT_KIND,form:personal?'instructions':'recall',version:1,entries:records},
+    content:[{type:'text',text:personal?framePrompts(bundle):frameContext(bundle)}]})
 }
 
 function skillMessage(item,entry){
@@ -76,7 +77,7 @@ export class ChatContext {
   summary(sid,scope='session'){
     const rows=this.rows(sid,scope),workspace=this.layers.project(sid)
     const paused=this.paused(sid),overLimit=limits(rows)
-    const active=rows.filter(r=>r.mode!=='linked')
+    const active=rows.filter(activeRow)
     const workspaceName=this.links.library.workspaces().find(w=>w.id===workspace)?.name||''
     return {paused,scope,workspace,workspaceName,overLimit,items:rows.map(parseRow),active:active.length,
       usage:this.discovery.usage(sid),chars:active.reduce((n,r)=>n+r.chars,0)}
@@ -95,7 +96,11 @@ export class ChatContext {
       if(row.status==='skipped')throw Error('来源已失效，请在原会话重新确认')
       if(existing.has(row.key))continue
       const mode=entry.auto===true&&row.mode==='auto'&&!spec._index?.sensitive?'auto':'linked'
-      count+=insert.run(to,row.key,randomUUID(),row.title,row.kind,row.spec,row.digest,row.chars,mode,Date.now()).changes
+      if(isPrompt(row)){
+        spec._index={...spec._index,policy:row.policy}
+        delete spec._index.delivery
+      }
+      count+=insert.run(to,row.key,randomUUID(),row.title,row.kind,JSON.stringify(spec),row.digest,row.chars,mode,Date.now()).changes
     }
     checkTotals(this.rows(to))
     return count
@@ -124,7 +129,10 @@ export class ChatContext {
         this.layers.remove(sid,scope,oldSource)
       }
       const value=mode==='auto'?describe(item,q,prev):item
-      this.layers.put(sid,scope,value,mode,prev)
+      if(q.rearm!==undefined&&typeof q.rearm!=='boolean')throw Error('请确认重新发送设置')
+      if(q.rearm&&(scope!=='session'||mode!=='auto'||!prev||!isPrompt(prev)||prev.policy!=='once'||
+        !deliveryInfo(prev).delivered||value.spec._index?.policy!=='once'||prev.digest!==item.digest))throw Error('只能在本会话重新发送已确认的单次提示词')
+      this.layers.put(sid,scope,value,mode,prev,q.rearm===true)
       const fresh=this.rows(sid,scope)
       if(!prev||mode!=='linked')checkTotals(fresh)
       return this.summary(sid,scope)
@@ -228,7 +236,9 @@ export class ChatContext {
     if(op==='preview'){
       const item=await this.sources.resolve(sid,q.spec,signal)
       const old=this.rows(sid,scope).find(row=>row.key===item.key)
-      return {...item,previous:old?parseRow(old):null,changed:!!old&&old.digest!==item.digest}
+      const policy=item.kind==='prompt'?{policy:item.chars>CONTEXT_LIMIT?'lazy':validatePolicy(old?.policy,item.chars),
+        delivered:!!(old?.digest===item.digest&&deliveryInfo(old).delivered)}:{}
+      return {...item,...policy,previous:old?parseRow(old):null,changed:!!old&&old.digest!==item.digest}
     }
     if(op==='save')return this.save(sid,q,signal,scope)
     if(op==='mode')return this.setMode(sid,q,signal,scope)
@@ -255,10 +265,13 @@ export class ChatContext {
     const entries=recorded(event.data)
     if(!entries.length||entries.length>MAX_ACTIVE+12)return
     this.atomic(()=>{
-      const rows=new Map(this.rows(session.id).map(r=>[r.rev,r]))
+      const current=this.rows(session.id)
+      const rows=new Map(current.map(r=>[r.rev,r]))
+      const deliveries=new Map(current.filter(isPrompt).map(r=>[deliveryKey(r),r]))
       for(const entry of entries){
-        const row=rows.get(entry?.rev)
-        if(row&&row.mode!=='linked'&&entry.digest===row.digest){
+        const row=rows.get(entry?.rev)||deliveries.get(entry?.delivery)
+        if(row&&row.mode!=='linked'&&(entry.digest===row.digest||
+          isPrompt(row)&&entry.promptStamp&&entry.promptStamp===JSON.parse(row.spec)._index?.promptStamp)){
           this.layers.mark(session.id,row,entry.full?'sent':'reused')
           this.discovery.log(session.id,row,row.mode==='auto'?'prompt':'legacy',entry.full?'已随消息提供':'沿用前文')
         }
@@ -276,7 +289,13 @@ export class ChatContext {
     const configured=this.rows(sid)
     if(!configured.length&&!this.discovery.usage(sid).at)return decision
     const {direct,refs}=splitAuto(configured)
-    const pending=[...direct,...limits(configured)?[]:configured.filter(r=>r.mode==='once'||r.mode==='always')]
+    const visible=new Set()
+    const history=agent.session.deriveMessages?.()||[]
+    for(const m of history){
+      for(const e of recorded(m))if(e?.full)visible.add(e.delivery||e.digest)
+    }
+    const pending=limits(configured)?[]:[...direct.filter(r=>wantsPrompt(r,visible)),
+      ...configured.filter(r=>r.mode==='once'||r.mode==='always')]
     const results=await Promise.all(pending.map(async row=>{
       try{
         const item=await resolveForSend(this.sources,sid,row,signal)
@@ -287,19 +306,19 @@ export class ChatContext {
     }))
     if(signal.aborted||this.links.closed||this.paused(sid))return decision
     const now=this.rows(sid)
-    const fresh=new Set(now.filter(r=>r.mode!=='linked').map(r=>r.rev))
-    const visible=new Set()
-    const history=agent.session.deriveMessages?.()||[]
-    for(const m of history){
-      for(const e of recorded(m))if(e?.full)visible.add(e.digest)
-    }
+    const fresh=new Set(now.filter(activeRow).map(r=>r.rev))
     const payload=[],entries=[],skills=[],instructions=[],prompts=[]
     const invoked=new Set(decision.messages.filter(m=>m.source?.kind==='skill-invocation').map(m=>m.source.name))
     for(const {row,item,retry} of results){
       if(!fresh.has(row.rev))continue
       if(!item){this.layers.mark(sid,row,retry?'retry':'skipped');continue}
-      const full=row.mode==='once'||!visible.has(item.digest)
+      const full=isPrompt(row)||row.mode==='once'||!visible.has(item.digest)
       const entry={rev:row.rev,digest:item.digest,full}
+      if(isPrompt(row)){
+        instructions.push({body:item.body,policy:row.policy})
+        prompts.push({...entry,policy:row.policy,delivery:deliveryKey(row),promptStamp:JSON.parse(row.spec)._index?.promptStamp||row.digest})
+        continue
+      }
       if(item.spec.type==='skill'){
         // An explicit /skill gesture wins, including if the target has a
         // different skill with that name. Never double-invoke by accident.
@@ -307,15 +326,13 @@ export class ChatContext {
         invoked.add(item.spec.id)
         if(full){skills.push(skillMessage(item,entry));continue}
       }
-      const personal=row.mode==='auto'&&item.kind==='prompt'
-      const category=personal?'个人提示词':item.category==='个人提示词'?'提示词参考':item.category
+      const category=item.category==='个人提示词'?'提示词参考':item.category
       const part={编号:item.digest.slice(0,12),类型:category,名称:item.title,...full?{原文:item.body}:{沿用:true}}
-      if(personal){instructions.push(part);prompts.push(entry)}
-      else{payload.push(part);entries.push(entry)}
+      payload.push(part);entries.push(entry)
     }
     const catalog=this.discovery.prepare(agent,turn,decision.messages,refs.filter(r=>fresh.has(r.rev)),history)
     if(!entries.length&&!prompts.length&&!skills.length&&!catalog)return decision
-    return {...decision,messages:[...decision.messages,...prompts.length?[asContext(instructions,prompts)]:[],
+    return {...decision,messages:[...decision.messages,...prompts.length?[asContext(instructions,prompts,true)]:[],
       ...entries.length?[asContext(payload,entries)]:[],...skills,...catalog?[freeze(catalog)]:[]]}
   }
 }

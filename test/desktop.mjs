@@ -20,7 +20,7 @@ await writeFile(path.join(target,'package.json'),JSON.stringify({name:'dsh-profi
 await writeFile(path.join(target,'pnpm-workspace.yaml'),'nodeLinker: hoisted\n')
 await writeFile(path.join(target,'cordis.patch.yml'),'[]\n')
 console.log('临时桌面配置',testHome)
-for(const oldVersion of ['1.0.0','1.1.0','1.2.0','1.3.0']){
+for(const oldVersion of ['1.0.0','1.1.0','1.2.0','1.3.0','1.4.0']){
   if(!existsSync(path.resolve('release',oldVersion,'install-desktop.mjs'))||latest.version===oldVersion)continue
   const prior=spawnSync(process.execPath,[path.resolve('release',oldVersion,'install-desktop.mjs'),'--test-home',testHome],{encoding:'utf8',windowsHide:true,timeout:255000})
   assert.equal(prior.status,0,prior.stderr)

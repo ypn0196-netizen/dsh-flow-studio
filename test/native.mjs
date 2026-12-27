@@ -44,7 +44,10 @@ try{
   assert.equal(await page.locator('.fs-case').count(),2)
   await page.locator('.fs-root').getByRole('button',{name:'工作流',exact:true}).click()
   console.log('Two real Playwright scenarios completed in the DSH host')
-  if(fixture&&process.env.FLOW_COMPOSER==='1'){
+  if(fixture&&process.env.FLOW_PROMPTS==='1'){
+    const {testPromptPolicies}=await import('./prompt-native.mjs')
+    await testPromptPolicies(page,h)
+  }else if(fixture&&process.env.FLOW_COMPOSER==='1'){
     const {testComposer}=await import('./composer-native.mjs')
     await testComposer(page,h)
   }else if(fixture&&process.env.FLOW_CONTEXT==='1'){
