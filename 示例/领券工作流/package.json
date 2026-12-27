@@ -1,0 +1,16 @@
+{
+  "name": "dsh-workflow-example",
+  "private": true,
+  "license": "MIT",
+  "version": "0.1.0",
+  "description": "本地工作流预检与跨角色 E2E 示例，不依赖 DSH 服务",
+  "scripts": {
+    "preview": "node preview.cjs",
+    "check": "node --test preview.test.cjs",
+    "test": "playwright test --config playwright.config.cjs",
+    "report": "playwright show-report report/normal",
+    "report:fault": "playwright show-report report/fault"
+  },
+  "engines": { "node": ">=20" },
+  "devDependencies": { "playwright": "1.62.1" }
+}

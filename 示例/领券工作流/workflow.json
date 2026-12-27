@@ -1,0 +1,46 @@
+{
+  "name": "跨项目联调 · 优惠券限领",
+  "change": { "project": "coupon-api", "endpoint": "POST /claim" },
+  "cases": [
+    { "id": "one", "limit": 1 },
+    { "id": "two", "limit": 2 }
+  ],
+  "blocks": {
+    "goal": "将 {{endpoint}} 的每人限领数量设为 {{limit}} 张，第 {{attempt}} 次领取应被拒绝。",
+    "scope": "目标项目为 {{project}}。{{rule}}",
+    "output": "输出受影响文件、变更要点和验收依据。不能确认的信息单独标记。"
+  },
+  "nodes": [
+    {
+      "id": "contract", "project": "coupon-api", "needs": [],
+      "skill": "contract-review", "allow": ["spec.read"],
+      "prompt": ["goal", "scope", "output"]
+    },
+    {
+      "id": "shop", "project": "shop-web", "needs": ["contract"],
+      "skill": "ui-integration", "allow": ["spec.read"],
+      "prompt": ["goal", "scope", "output"]
+    },
+    {
+      "id": "admin", "project": "admin-web", "needs": ["contract"],
+      "skill": "ui-integration", "allow": ["spec.read"],
+      "prompt": ["goal", "scope", "output"]
+    },
+    {
+      "id": "regression", "project": "coupon-e2e", "needs": ["shop", "admin"],
+      "skill": "e2e-design", "allow": ["cases.read"],
+      "prompt": ["goal", "scope", "output"]
+    }
+  ],
+  "e2e": {
+    "setup": "createCampaign",
+    "steps": [
+      { "action": "openShop" },
+      { "action": "claim", "repeat": "{{limit}}", "expectedStatus": 201 },
+      { "action": "claim", "expectedStatus": 409, "expectedMessage": "已达领取上限" },
+      { "action": "checkAdmin", "expectedCount": "{{limit}}", "parallelGroup": "verify" },
+      { "action": "checkApi", "expectedCount": "{{limit}}", "parallelGroup": "verify" }
+    ],
+    "finally": "deleteCampaign"
+  }
+}

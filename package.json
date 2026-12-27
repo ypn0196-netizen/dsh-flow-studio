@@ -1,0 +1,74 @@
+{
+  "name": "dsh-flow-studio",
+  "version": "1.4.0",
+  "description": "开发编排 · 会话上下文与按需检索、项目常用库、工作流与 E2E",
+  "type": "module",
+  "main": "./host/index.mjs",
+  "exports": {
+    ".": "./host/index.mjs",
+    "./client": "./dist/client.js",
+    "./locale/*.json": "./locale/*.json",
+    "./icon": "./icon.svg",
+    "./package.json": "./package.json",
+    "./cordis.patch.yml": "./cordis.patch.yml"
+  },
+  "keywords": ["dsh-plugin", "deepseek-harness", "workflow", "playwright"],
+  "dsh": {
+    "client": {
+      "platform": "web",
+      "inject": [
+        "@deepseek-ai/dsh-client-connection",
+        "@deepseek-ai/dsh-client-ui-commands",
+        "@deepseek-ai/dsh-client-ui-conversation",
+        "@deepseek-ai/dsh-client-ui-chat",
+        "@deepseek-ai/dsh-client-ui-sidebar-right",
+        "@deepseek-ai/dsh-client-ui-layout",
+        "@deepseek-ai/dsh-client-ui-sidebar",
+        "@deepseek-ai/dsh-client-ui-session",
+        "@deepseek-ai/dsh-client-ui-workspace"
+      ]
+    },
+    "bundle": { "patch": "./cordis.patch.yml" }
+  },
+  "engines": { "node": ">=22.16.0" },
+  "license": "MIT",
+  "author": "ypn0196-netizen",
+  "homepage": "https://github.com/ypn0196-netizen/dsh-flow-studio#readme",
+  "repository": {"type":"git","url":"git+https://github.com/ypn0196-netizen/dsh-flow-studio.git"},
+  "bugs": {"url":"https://github.com/ypn0196-netizen/dsh-flow-studio/issues"},
+  "private": true,
+  "files": ["host/", "shared/", "dist/client.js", "dist/vendor.mjs", "dist/ThirdPartyNotices.txt", "bin/", "cordis.patch.yml", "README.md", "docs/", "LICENSE", "NOTICE.md", "locale/", "icon.svg"],
+  "bin": { "dsh-flow": "./bin/flow.mjs" },
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "check": "node scripts/check.mjs",
+    "pretest": "node scripts/build.mjs --vendor",
+    "test": "node --test --test-concurrency=1 test/*.test.mjs",
+    "test:ui": "node test/ui.mjs",
+    "test:native": "node test/native.mjs",
+    "test:integration": "node test/integration.mjs",
+    "test:package": "node test/packed.mjs",
+    "test:library": "node test/library-ui.mjs",
+    "test:links": "node test/links-integration.mjs",
+    "test:context": "node test/context-integration.mjs",
+    "test:composer": "node test/composer-integration.mjs",
+    "setup:harness": "npm install --prefix .dev/runtime --ignore-scripts --no-audit --no-fund @deepseek-ai/dsh@0.3.0-rc.1",
+    "verify": "npm run build && npm run check && npm test && npm run test:ui && npm run test:library && npm run test:integration && npm run test:links && npm run test:context && npm run test:composer",
+    "preview": "node scripts/preview.mjs",
+    "harness": "node scripts/harness.mjs",
+    "demo": "node bin/flow.mjs demo",
+    "prepack": "npm run build",
+    "package": "node scripts/package.mjs"
+  },
+  "dependencies": { "playwright-core": "1.62.1", "unpdf": "3.1.0" },
+  "bundleDependencies": ["playwright-core", "unpdf"],
+  "devDependencies": {
+    "ajv": "8.17.1",
+    "esbuild": "0.28.0",
+    "lucide-react": "0.577.0",
+    "react": "19.2.0",
+    "react-dom": "19.2.0",
+    "diff": "8.0.4",
+    "fflate": "0.8.2"
+  }
+}

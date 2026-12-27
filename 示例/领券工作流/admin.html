@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<title>管理端统计测试</title>
+<style>
+body { font: 16px/1.65 system-ui; margin: 8vh auto; max-width: 480px; padding: 24px; color: #132340; }
+small { color: #596880; } strong { color: #11684f; font-size: 28px; }
+</style>
+<main>
+<small>本地演示 / 管理端</small>
+<h1>优惠券发放统计</h1>
+<p>已领取总数 <strong data-testid="count">加载中</strong> 张</p>
+</main>
+<script>
+const id = new URL(location.href).searchParams.get('id');
+fetch('/campaign?id=' + encodeURIComponent(id)).then(r => r.json()).then(data => {
+  document.querySelector('strong').textContent = data.count ?? '未知';
+});
+</script>
+</html>

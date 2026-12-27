@@ -1,0 +1,149 @@
+/* Resource UI. Every selector is isolated from DSH and other installed plugins. */
+:where(.ql-lib,.ql-native,.ql-layer,.ql-toast,.ql-native-title,.ql-preview){
+  --ql-bg:#fff;--ql-soft:#f5f6f9;--ql-tint:#ecf2ff;--ql-ink:#1b2433;--ql-muted:#647186;--ql-dim:#838fa4;--ql-border:#e1e5ed;--ql-strong:#c9d1df;--ql-blue:#2f58c8;--ql-solid:#345cce;--ql-danger:#bb3d3c;--ql-pink:#fff0ef;--ql-violet:#8150bd;--ql-orange:#9b6317;--ql-green:#09755c;--ql-teal:#0c7683;--ql-shadow:0 12px 45px #1d315e25,0 2px 8px #1d315e0f;
+}
+body[data-ds-dark-theme] :where(.ql-lib,.ql-native,.ql-layer,.ql-toast,.ql-native-title,.ql-preview),[data-ql-dark] :where(.ql-lib,.ql-native,.ql-layer,.ql-toast,.ql-native-title,.ql-preview){
+ --ql-bg:#202229;--ql-soft:#292d36;--ql-tint:#29395e;--ql-ink:#e7ecf8;--ql-muted:#b4bed0;--ql-dim:#95a1ba;--ql-border:#3b404d;--ql-strong:#4b566c;--ql-blue:#a5beff;--ql-solid:#4364ce;--ql-danger:#ffaaa5;--ql-pink:#492d31;--ql-violet:#c9a4fc;--ql-orange:#edbc76;--ql-green:#79d9b8;--ql-teal:#70d3e2;--ql-shadow:0 12px 44px #0006,0 2px 9px #0002;color-scheme:dark;
+}
+.ql-lib,.ql-native,.ql-native-title,.ql-toast,.ql-preview{
+ font:13px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",system-ui,sans-serif;color:var(--ql-ink);box-sizing:border-box;letter-spacing:normal;text-align:left;overflow-wrap:anywhere;-webkit-app-region:no-drag
+}
+.ql-lib *,.ql-lib *::before,.ql-lib *::after,.ql-preview *{box-sizing:border-box;scrollbar-width:thin;scrollbar-color:var(--ql-strong) transparent}
+.ql-lib :is(button,textarea,select,input),button.ql-native,.ql-toast button,.ql-preview :is(select,button,textarea){font:inherit;letter-spacing:inherit;color:inherit;margin:0}
+.ql-lib :is(textarea,select,input){min-width:0;max-width:100%;font-size:13px}
+.ql-lib button,.ql-toast button,button.ql-native,.ql-preview button{border:0;cursor:pointer;padding:0;background:transparent;border-radius:7px;line-height:1.4;text-align:inherit}
+.ql-lib :is(button,input,select,textarea,summary):focus-visible,button.ql-native:focus-visible,.ql-preview :is(button,input,select,textarea):focus-visible{outline:2px solid var(--ql-blue);outline-offset:1px}
+.ql-lib button:disabled,.ql-lib input:disabled{opacity:.48;cursor:not-allowed}
+.ql-lib :is(h2,h3,h4,pre,p){margin:0;line-height:1.55;letter-spacing:normal}
+.ql-lib :is(pre,textarea,input),.ql-preview textarea{user-select:text;-webkit-user-select:text}
+.ql-lib svg,button.ql-native svg,.ql-toast svg,.ql-native-title svg,.ql-preview svg{flex:none;display:inline-block;vertical-align:middle;stroke-width:1.8}
+.ql-lib b,.ql-lib strong{font-weight:600}.ql-lib small,.ql-lib .ql-muted{font-size:12px;color:var(--ql-muted);line-height:1.5}.ql-lib h2{font-size:15px;font-weight:625}.ql-lib .ql-accent{color:var(--ql-blue)}
+button.ql-native{display:inline-flex;gap:5px;align-items:center;justify-content:center;color:var(--ql-muted);width:29px;height:29px;border-radius:8px;vertical-align:middle;flex-shrink:0;font-size:13px}
+button.ql-native:hover{color:var(--ql-blue);background:var(--ql-tint)}
+button.ql-native.ql-message{width:25px;height:25px}
+button.ql-native.ql-select-text{padding:5px 8px;width:auto;white-space:nowrap;color:inherit}
+.ql-native-title{display:inline-flex;align-items:center;gap:6px;white-space:nowrap;font-size:12.5px;color:inherit}
+.ql-layer{position:fixed;inset:0;z-index:3100;background:#14234012;pointer-events:auto;-webkit-app-region:no-drag}
+.ql-popover{position:fixed;border:1px solid var(--ql-border);max-width:calc(100vw - 20px);max-height:calc(100dvh - 20px);background:var(--ql-bg);border-radius:17px;box-shadow:var(--ql-shadow);overflow:hidden}
+.ql-lib{container-type:inline-size;position:relative;display:flex;flex-direction:column;background:var(--ql-bg);height:100%;width:100%;min-width:0;min-height:0;overflow:hidden}
+.ql-lib.side{flex:1;min-height:0}
+.ql-lib .ql-scroll{min-height:0;flex:1;overflow:auto;overscroll-behavior:contain;position:relative}
+.ql-lib .ql-space{flex:1}.ql-lib .ql-grow{flex:1;min-width:0}
+.ql-lib .ql-line,.ql-lib .ql-between,.ql-lib .ql-row-tools,.ql-lib .ql-foot,.ql-lib .ql-back,.ql-lib .ql-search-row,.ql-lib .ql-source-line,.ql-lib .ql-project,.ql-lib .ql-heading{display:flex;align-items:center;gap:8px;min-width:0}
+.ql-lib .ql-between,.ql-lib .ql-heading,.ql-lib .ql-source-line{justify-content:space-between}
+.ql-lib .ql-row-tools,.ql-lib .ql-foot,.ql-lib .ql-source-line{flex-wrap:wrap;gap:6px}
+.ql-lib .ql-line{gap:5px}.ql-lib .ql-line h2{white-space:nowrap}
+.ql-lib .ql-btn{display:inline-flex;align-items:center;gap:6px;min-height:31px;flex:0 0 auto;border-radius:8px;padding:5px 10px;font-size:12.5px;font-weight:500;line-height:1.45;justify-content:center;white-space:nowrap;border:1px solid transparent;transition:background .12s,color .12s,border-color .12s}
+.ql-lib .ql-btn.icon{width:31px;height:31px;padding:0}
+.ql-lib .ql-btn.plain{background:var(--ql-bg);border-color:var(--ql-border)}
+.ql-lib .ql-btn.ghost{background:none;color:var(--ql-muted);padding-inline:7px}
+.ql-lib .ql-btn.tiny{padding:0;width:26px;height:26px;min-height:26px;border-radius:6px}
+.ql-lib .ql-btn.mini{font-size:12px;min-height:26px;gap:4px;padding:3px 6px}
+.ql-lib .ql-btn.mini svg{width:14px;height:14px}
+.ql-lib .ql-btn.link{color:var(--ql-blue)}.ql-lib .ql-btn.danger{color:var(--ql-danger)}
+.ql-lib .ql-btn:hover:not(:disabled){background:var(--ql-soft);color:var(--ql-ink);border-color:var(--ql-border)}
+.ql-lib .ql-btn.danger:hover:not(:disabled){background:var(--ql-pink);color:var(--ql-danger)}
+.ql-lib .ql-btn.soft,.ql-lib .ql-btn.picked{color:var(--ql-blue);background:var(--ql-tint)}
+.ql-lib .ql-btn.soft:hover:not(:disabled){border-color:var(--ql-blue);color:var(--ql-blue);background:var(--ql-tint)}
+.ql-lib .ql-btn.primary{background:var(--ql-solid);color:#fff;border-color:transparent}
+.ql-lib .ql-btn.primary:hover:not(:disabled){color:#fff;background:#294bab;border-color:transparent}
+.ql-lib .ql-top{flex:none;padding:15px 15px 0;display:grid;gap:13px}
+.ql-lib .ql-search{min-width:0;display:flex;align-items:center;gap:7px;padding:0 9px;height:35px;background:var(--ql-soft);color:var(--ql-muted);border:1px solid var(--ql-border);border-radius:9px;flex:1}
+.ql-lib .ql-search:focus-within{border-color:var(--ql-blue);box-shadow:0 0 0 2px color-mix(in srgb,var(--ql-blue) 10%,transparent)}
+.ql-lib .ql-search input{background:transparent;outline:0;border:0;height:31px;padding:0;flex:1;color:var(--ql-ink);min-width:0;font-size:13px}
+.ql-lib .ql-search input:focus-visible{outline:0}.ql-lib input::placeholder,.ql-lib textarea::placeholder{color:var(--ql-dim)}
+.ql-lib .ql-tabs,.ql-lib .ql-types{display:flex;align-items:center;gap:4px;flex-wrap:wrap}
+.ql-lib .ql-tabs{justify-content:space-between;gap:4px 6px}
+.ql-lib .ql-tabs button,.ql-lib .ql-types button{font-size:12px;border-radius:7px;min-height:26px;padding:4px 7px;white-space:nowrap;color:var(--ql-muted)}
+.ql-lib .ql-tabs button[aria-pressed=true],.ql-lib .ql-types button[aria-pressed=true]{background:var(--ql-tint);font-weight:600;color:var(--ql-blue)}
+.ql-lib .ql-tabs button:hover,.ql-lib .ql-types button:hover{color:var(--ql-blue);background:var(--ql-soft)}
+.ql-lib .ql-types{gap:5px}.ql-lib .ql-types button{border:1px solid var(--ql-border)}
+.ql-lib .ql-sub{padding:10px 15px 11px;display:grid;gap:8px;flex:none;border-bottom:1px solid var(--ql-border)}
+.ql-lib .ql-select{position:relative;display:flex;min-width:0;max-width:100%;align-items:center}
+.ql-lib .ql-select svg{position:absolute;right:7px;color:var(--ql-muted);pointer-events:none}
+.ql-lib .ql-select select,.ql-lib .ql-field>input,.ql-lib .ql-field>textarea{border:1px solid var(--ql-border);background:var(--ql-bg);border-radius:8px;padding:7px 9px;line-height:1.5;font-size:13px;width:100%;min-width:0;color:var(--ql-ink)}
+.ql-lib .ql-select select{cursor:pointer;appearance:none;padding-right:26px;text-overflow:ellipsis}
+.ql-lib .ql-filter>.ql-select:first-child{flex:0 1 112px}.ql-lib .ql-filter>.ql-select:nth-child(2){flex:1}
+.ql-lib .ql-filter select{font-size:12.5px;padding-block:5px;background:var(--ql-bg)}
+.ql-lib .ql-project{font-size:12px;line-height:1.4;color:var(--ql-muted);gap:4px}
+.ql-lib .ql-project .ql-select{flex:1}.ql-lib .ql-project .ql-select select{background:transparent;border:0;padding:2px 18px 2px 3px;font-size:12px;color:var(--ql-ink);font-weight:550}
+.ql-lib .ql-project>.ql-select svg{right:3px}.ql-lib .ql-project>span:last-child{font-size:11px;color:var(--ql-muted);flex-shrink:0}
+.ql-lib .ql-heading{font-size:11.5px;color:var(--ql-muted);padding:10px 5px 7px}.ql-lib .ql-heading small{font-size:11px}
+.ql-lib .ql-results{padding:0 10px 10px}
+.ql-lib .ql-result{display:flex;align-items:center;gap:5px;min-width:0;padding:3px 4px;border-radius:10px}
+.ql-lib .ql-result:hover,.ql-lib .ql-result.focus{background:var(--ql-soft)}
+.ql-lib .ql-result.is-picked{background:var(--ql-tint)}
+.ql-lib .ql-result+.ql-result{margin-top:1px}
+.ql-lib .ql-entry{min-width:0;flex:1;display:flex;align-items:center;gap:10px;min-height:53px;padding:4px 0;text-align:left}
+.ql-lib .ql-glyph,.ql-lib .ql-empty-icon{display:inline-grid;place-items:center;flex:0 0 auto;width:31px;height:31px;border-radius:9px;background:var(--ql-tint);color:var(--ql-blue)}
+.ql-lib .ql-glyph.small{width:23px;height:23px;border-radius:6px}
+.ql-lib .ql-glyph:not(.ql-prompt){background:color-mix(in srgb,currentColor 10%,var(--ql-bg))}
+.ql-lib .ql-glyph.ql-skill{color:var(--ql-violet)}
+.ql-lib .ql-glyph.ql-doc{color:var(--ql-orange)}
+.ql-lib .ql-glyph.ql-project{color:var(--ql-green)}
+.ql-lib .ql-glyph.ql-clip{color:var(--ql-teal)}
+.ql-lib .ql-glyph.ql-bundle{color:var(--ql-blue);background:var(--ql-tint)}
+.ql-lib .ql-item-name,.ql-lib .ql-entry small{display:block;width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ql-lib .ql-item-name{font-weight:560;color:var(--ql-ink);font-size:13px;line-height:1.5}
+.ql-lib .ql-entry small{font-size:11.5px;line-height:1.6;color:var(--ql-muted);margin-top:2px}
+.ql-lib .ql-box{border:1px solid var(--ql-strong);border-radius:5px;width:18px;height:18px;flex-shrink:0;display:grid;place-items:center}
+.ql-lib .ql-box.on{background:var(--ql-solid);border-color:var(--ql-solid);color:#fff}
+.ql-lib .ql-item-actions{gap:1px;flex-shrink:0}.ql-lib .ql-item-actions .ql-btn.tiny{width:25px;height:27px}
+.ql-lib mark{background:var(--ql-tint);color:var(--ql-blue);border-radius:3px}
+.ql-lib .ql-foot,.ql-lib .ql-tray{padding:10px 13px;flex:none;border-top:1px solid var(--ql-border);background:var(--ql-bg)}
+.ql-lib .ql-library-foot{padding:8px 10px}
+.ql-lib .ql-tray{display:grid;gap:7px;max-height:40%;overflow:auto}.ql-lib .ql-tray-title{font-size:12.5px;display:flex;align-items:center;gap:6px;min-height:26px;font-weight:550}
+.ql-lib .ql-tray-list,.ql-lib .ql-snapshots{display:flex;flex-direction:column;gap:6px;min-height:0;overflow:auto;max-height:180px}
+.ql-lib .ql-tray-list>.ql-line{flex-shrink:0}.ql-lib .ql-tray-list .ql-grow{white-space:nowrap;text-overflow:ellipsis;overflow:hidden;font-size:12px}
+.ql-lib .ql-tray .ql-row-tools{gap:4px}.ql-lib .ql-tray .ql-row-tools button{font-size:12px;padding-inline:7px}
+.ql-lib .ql-recent{font-size:12px;display:flex;align-items:center;gap:6px;background:var(--ql-tint);color:var(--ql-blue);width:100%;padding:10px 9px;margin:7px 0;text-align:left}
+.ql-lib .ql-load{width:100%;margin-top:7px}
+.ql-lib .ql-back{padding:12px 13px;border-bottom:1px solid var(--ql-border);flex:none}
+.ql-lib .ql-back strong{font-size:14px}
+.ql-lib .ql-form,.ql-lib .ql-detail,.ql-lib .ql-menu-list{display:flex;flex-direction:column;padding:14px 16px 20px;gap:14px}
+.ql-lib :is(.ql-form,.ql-detail,.ql-menu-list)>*{flex-shrink:0}
+.ql-lib .ql-menu-list{gap:5px;padding:8px 10px 15px}
+.ql-lib .ql-field{display:grid;gap:6px;font-weight:500;min-width:0;grid-template-columns:minmax(0,1fr);font-size:12.5px}
+.ql-lib .ql-field textarea{min-height:118px;resize:vertical;line-height:1.7;white-space:pre-wrap}
+.ql-lib .ql-field :is(input,textarea,select),.ql-lib .ql-field small{font-weight:400}
+.ql-lib .ql-check{display:flex;align-items:flex-start;gap:8px;cursor:pointer;min-width:0;font-size:12.5px}
+.ql-lib .ql-check input{width:15px;height:15px;accent-color:var(--ql-solid);flex-shrink:0;margin-top:2px}
+.ql-lib .ql-folder-tree,.ql-lib .ql-choices{display:grid;gap:6px;grid-template-columns:minmax(0,1fr)}
+.ql-lib .ql-folder-tree button{display:flex;align-items:center;gap:7px;min-height:32px;padding:6px;overflow-wrap:anywhere}
+.ql-lib .ql-folder-tree button[aria-pressed=true]{background:var(--ql-tint);color:var(--ql-blue)}
+.ql-lib .ql-fold summary{cursor:pointer;color:var(--ql-muted);font-size:12.5px}
+.ql-lib .ql-fold .ql-choices{padding:12px 0}
+.ql-lib .ql-source{display:flex;text-align:left;gap:10px;align-items:center;padding:11px 9px;width:100%;min-width:0}
+.ql-lib .ql-source div,.ql-lib .ql-source .ql-grow{flex:1;min-width:0}.ql-lib .ql-source small{display:block;font-size:12px;white-space:normal;overflow-wrap:anywhere;margin-top:3px}
+.ql-lib .ql-source:hover:not(:disabled),.ql-lib .ql-folder-tree button:hover{background:var(--ql-soft)}
+.ql-lib .ql-detail>.ql-line strong{font-size:16px;margin-left:4px}
+.ql-lib .ql-meta,.ql-lib .ql-source-line{font-size:12px;color:var(--ql-muted)}
+.ql-lib .ql-text,.ql-lib .ql-part pre{background:var(--ql-soft);border-radius:9px;font:13px/1.75 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:var(--ql-ink);padding:12px;white-space:pre-wrap;overflow-wrap:anywhere;word-break:break-word;user-select:text}
+.ql-lib .ql-part+.ql-part{margin-top:16px}.ql-lib .ql-part .ql-between{margin-bottom:7px}
+.ql-lib .ql-detail .ql-search{flex:0 0 36px}
+.ql-lib .ql-sticky{position:sticky;top:0;background:var(--ql-bg);border:1px solid var(--ql-border);border-radius:9px;padding:6px 10px;z-index:1}
+.ql-lib .ql-snapshots{max-height:none;background:var(--ql-soft);padding:10px;border-radius:10px;gap:7px}
+.ql-lib .ql-alert,.ql-lib .ql-info{color:var(--ql-danger);background:var(--ql-pink);padding:9px 11px;border-radius:9px;display:flex;align-items:center;gap:8px;font-size:12px;min-width:0}
+.ql-lib>.ql-alert{margin:8px;justify-content:space-between;flex:none;max-height:118px;overflow:auto}
+.ql-lib .ql-info{color:var(--ql-blue);background:var(--ql-tint)}
+.ql-lib .ql-empty{display:flex;align-items:center;justify-content:center;flex-direction:column;gap:9px;text-align:center;padding:27px 9px}
+.ql-lib .ql-empty-icon{background:var(--ql-soft);width:43px;height:43px;border-radius:14px;color:var(--ql-muted)}
+.ql-lib .ql-empty p{font-size:12.5px;color:var(--ql-muted);max-width:272px;line-height:1.65;margin:0 0 3px}
+.ql-lib .ql-empty strong{font-size:14px}
+.ql-lib .ql-drop{position:absolute;inset:9px;display:flex;align-items:center;justify-content:center;gap:10px;background:var(--ql-tint);border:2px dashed var(--ql-blue);border-radius:14px;color:var(--ql-blue);font-size:14px;pointer-events:none;z-index:5}
+.ql-toast{position:fixed;z-index:3200;max-width:min(450px,90vw);display:flex;align-items:center;gap:9px;bottom:30px;left:50%;transform:translateX(-50%);background:var(--ql-bg);border:1px solid var(--ql-border);border-radius:11px;padding:9px 12px;box-shadow:var(--ql-shadow);font-size:13px;pointer-events:none}
+.ql-toast button{display:grid;place-items:center;width:22px;height:22px;pointer-events:auto}
+.ql-toast>svg{color:var(--ql-green)}.ql-toast.error>svg{color:var(--ql-danger)}
+.ql-preview{display:flex;width:100%;height:100%;background:var(--ql-soft)}.ql-preview-chat{display:flex;flex-direction:column;flex:1;min-width:0}.ql-preview-side{width:clamp(335px,34vw,480px);min-width:0;border-left:1px solid var(--ql-border)}.ql-preview-bar{display:flex;align-items:center;gap:14px;padding:16px 20px;background:var(--ql-bg)}
+.ql-preview-bar strong{flex:1}.ql-preview-bar select{max-width:135px;padding:4px;border-radius:6px;border:1px solid var(--ql-border);background:var(--ql-bg)}
+.ql-preview .ql-preview-chat button{padding:7px;display:flex;align-items:center;gap:8px}.ql-preview .ql-preview-chat button:hover{background:var(--ql-tint);color:var(--ql-blue)}
+.ql-preview-empty{flex:1;display:grid;place-content:center;justify-items:center;text-align:center;padding:22px;color:var(--ql-muted)}.ql-preview-empty h2{color:var(--ql-ink);margin:12px 0 0;font-size:20px}.ql-preview-input{width:min(90%,770px);margin:0 auto 28px;background:var(--ql-bg);border:1px solid var(--ql-border);border-radius:18px;box-shadow:var(--ql-shadow);padding:12px}
+.ql-preview-input textarea{width:100%;min-height:110px;border:0;background:transparent;resize:vertical;padding:8px;font-size:14px}
+@container(max-width:420px){.ql-lib .ql-tabs{gap:4px;justify-content:flex-start}.ql-lib .ql-tabs button{font-size:12px;padding:4px 5px}
+.ql-lib .ql-top{padding:12px 11px 0;gap:9px}.ql-lib .ql-sub{padding:10px 11px}.ql-lib .ql-results{padding:0 7px 8px}.ql-lib .ql-item-actions .ql-btn.tiny{width:24px;height:26px}
+.ql-lib .ql-form,.ql-lib .ql-detail{padding:13px 12px}.ql-lib .ql-item-name{font-size:13px}.ql-lib .ql-entry{gap:7px}.ql-lib .ql-foot{padding:9px 10px}.ql-lib .ql-tray{padding:8px 9px}
+.ql-lib .ql-glyph:not(.small){width:28px;height:28px}.ql-lib .ql-search-row{gap:6px}}
+@container(max-width:330px){.ql-lib .ql-tabs{gap:3px}.ql-lib .ql-tabs button{padding-inline:4px}.ql-lib .ql-btn{font-size:12px;padding-inline:8px}.ql-lib .ql-top .ql-line{gap:4px}.ql-lib .ql-item-actions{gap:0}
+.ql-lib h2{font-size:14px}.ql-lib .ql-heading small{display:none}.ql-lib .ql-tray .ql-row-tools{gap:3px}.ql-lib .ql-tray .ql-btn{padding-inline:6px}.ql-lib .ql-filter>.ql-select:first-child{flex-basis:104px}}
+@media(max-width:650px){.ql-preview{flex-direction:column}.ql-preview-side{width:100%;height:70%;border-left:0;border-top:1px solid var(--ql-border)}.ql-preview-chat{max-height:30%;overflow:auto}.ql-preview-empty{display:none}.ql-preview-bar{gap:5px;padding:7px 9px}.ql-preview-input{margin:6px auto;padding:5px}.ql-preview-input textarea{min-height:42px}}
+@media(pointer:coarse){.ql-lib .ql-btn,.ql-lib .ql-item-actions .ql-btn.tiny,.ql-lib .ql-tabs button{min-height:38px}.ql-lib .ql-item-actions .ql-btn.tiny{min-width:33px}.ql-lib :is(input,textarea,select){font-size:16px}}

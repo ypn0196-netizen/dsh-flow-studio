@@ -1,0 +1,20 @@
+{
+  "description": "只读示例清单，模拟已发现的项目、技能和工具。没有真实服务器地址或凭据。",
+  "projects": {
+    "coupon-api": { "uses": [], "rule": "沿用 POST /claim 的状态码约定，保持旧活动兼容。" },
+    "shop-web": { "uses": ["coupon-api"], "rule": "显示已领取数和超限提示，不在前端自行决定余额。" },
+    "admin-web": { "uses": ["coupon-api"], "rule": "展示实际领取总数，区分用户上限与活动总量。" },
+    "coupon-e2e": { "uses": ["shop-web", "admin-web"], "rule": "浏览器与接口都要断言，最后清理本例数据。" },
+    "docs-site": { "uses": [], "rule": "与当前接口无依赖，不应被选中。" }
+  },
+  "skills": {
+    "contract-review": { "source": "coupon-api", "revision": "v2", "tools": ["spec.read"] },
+    "ui-integration": { "source": "shared", "revision": "v1", "tools": ["spec.read"] },
+    "e2e-design": { "source": "coupon-e2e", "revision": "v3", "tools": ["cases.read"] }
+  },
+  "mcp": {
+    "spec.read": { "server": "contract-catalog", "access": "read", "available": true },
+    "cases.read": { "server": "test-catalog", "access": "read", "available": true },
+    "cases.delete": { "server": "test-catalog", "access": "write", "available": true }
+  }
+}

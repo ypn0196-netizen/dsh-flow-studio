@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<title>用户端领取测试</title>
+<style>
+body { font: 16px/1.65 system-ui; margin: 8vh auto; max-width: 480px; padding: 24px; color: #132340; }
+small { color: #596880; } button { padding: 12px 24px; background: #245bc1; color: white; font: inherit; border: 0; border-radius: 8px; }
+button:disabled { opacity: .6; } output { display: block; margin-top: 12px; }
+</style>
+<main>
+<small>本地演示 / 用户端</small>
+<h1>领取优惠券</h1>
+<p>我已领取 <strong data-testid="count">0</strong> 张</p>
+<button type="button">领取优惠券</button>
+<output role="status" aria-live="polite">等待领取</output>
+</main>
+<script>
+const button = document.querySelector('button');
+const id = new URL(location.href).searchParams.get('id');
+button.onclick = async () => {
+  button.disabled = true;
+  try {
+    const response = await fetch('/claim?id=' + encodeURIComponent(id), {method:'POST'});
+    const data = await response.json();
+    document.querySelector('output').textContent = data.message || data.error;
+    document.querySelector('strong').textContent = data.count ?? '未知';
+  } finally { button.disabled = false; }
+};
+</script>
+</html>

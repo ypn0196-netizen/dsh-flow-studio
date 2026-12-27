@@ -1,0 +1,7 @@
+- id: agent-default-model
+  config:
+    provider: studio-local-fixture
+    model: local-test
+- insert:
+    - id: studio-test-only
+      name: flow-test-provider
